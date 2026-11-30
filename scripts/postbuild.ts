@@ -1,6 +1,6 @@
-// Writes sitemap.xml, robots.txt and OG cards into the build output, from the
+// Writes sitemap.xml, robots.txt, trailing-dot redirects and OG cards into the build output, from the
 // same page list as the prerender config. Set SKIP_OG=1 to skip the cards.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { loadEnv } from 'vite'
 import { BUILD_DATA_PATH } from '../src/data/buildData'
 import { loadPages } from '../src/seo/pages.server'
@@ -31,6 +31,14 @@ writeFileSync(
   `User-agent: *\nAllow: /\nDisallow: /embed/\n\nSitemap: ${site}/sitemap.xml\n`
 )
 console.log(`Sitemap: ${urls.length} URLs (lastmod ${lastmod})`)
+
+// Crawlers drop a trailing dot from URLs (e.g. /characters/Oars_Jr.)
+const dotted = [...pages.keys()].filter((p) => p.endsWith('.'))
+appendFileSync(
+  `${OUT}/_redirects`,
+  dotted.map((p) => `${p.slice(0, -1)} ${p} 301\n`).join('')
+)
+console.log(`Redirects: ${dotted.length} trailing-dot paths`)
 
 if (!process.env.SKIP_OG) {
   const started = Date.now()
