@@ -13,34 +13,40 @@ export interface MysteryStats {
   distribution: number[] // wins by guess count, index 0 = 1 guess
 }
 
-const empty = (): MysteryStats => ({
+const empty = (size = MAX_GUESSES): MysteryStats => ({
   played: 0,
   wins: 0,
   currentStreak: 0,
   bestStreak: 0,
   bestGuesses: 0,
-  distribution: Array(MAX_GUESSES).fill(0),
+  distribution: Array(size).fill(0),
 })
 
-function loadAll(): Partial<Record<MysteryMode, MysteryStats>> {
+function loadAll(key: string): Partial<Record<MysteryMode, MysteryStats>> {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    return JSON.parse(localStorage.getItem(key) ?? '{}')
   } catch {
     return {}
   }
 }
 
-export function loadMysteryStats(mode: MysteryMode): MysteryStats {
-  return { ...empty(), ...loadAll()[mode] }
+export function loadMysteryStats(
+  mode: MysteryMode,
+  key = STORAGE_KEY,
+  size = MAX_GUESSES
+): MysteryStats {
+  return { ...empty(size), ...loadAll(key)[mode] }
 }
 
 /** Record a finished game; `guesses` is the winning guess count, or null for a loss. */
 export function saveMysteryResult(
   mode: MysteryMode,
-  guesses: number | null
+  guesses: number | null,
+  key = STORAGE_KEY,
+  size = MAX_GUESSES
 ): { stats: MysteryStats; isNewBest: boolean } {
-  const all = loadAll()
-  const s = { ...empty(), ...all[mode] }
+  const all = loadAll(key)
+  const s = { ...empty(size), ...all[mode] }
   const isNewBest =
     guesses !== null && (s.bestGuesses === 0 || guesses < s.bestGuesses)
 
@@ -59,7 +65,7 @@ export function saveMysteryResult(
 
   all[mode] = s
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
+    localStorage.setItem(key, JSON.stringify(all))
   } catch {
     // storage unavailable
   }
