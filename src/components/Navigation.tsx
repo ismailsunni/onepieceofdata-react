@@ -24,6 +24,7 @@ const GAMES_ITEMS: NavItem[] = [
   { to: '/games/one-chapter-wonders', label: 'One-Chapter Wonders' },
   { to: '/games/name-them-all', label: 'Name Them All' },
   { to: '/games/mystery-character', label: 'Mystery Character' },
+  { to: '/games/chop-chop', label: 'Chop-Chop Hangman' },
 ]
 
 const ANALYTICS_ITEMS: NavItem[] = [

@@ -29,6 +29,11 @@ export interface Db {
   chapterIndex: Map<number, string[]>
 }
 
+/** Well-known characters: high importance tier and enough chapters. */
+export const isAnswerCandidate = (c: Character) =>
+  ANSWER_TIERS.includes(c.importance_tier ?? '') &&
+  (c.appearance_count ?? c.chapter_list?.length ?? 0) >= MIN_ANSWER_CHAPTERS
+
 const findIdx = (
   list: { start_chapter: number; end_chapter: number }[],
   ch: number
@@ -81,11 +86,7 @@ export function buildDb(
   }
 
   const answers = guessable
-    .filter(
-      (c) =>
-        ANSWER_TIERS.includes(c.importance_tier ?? '') &&
-        profiles.get(c.id)!.chapters >= MIN_ANSWER_CHAPTERS
-    )
+    .filter(isAnswerCandidate)
     .map((c) => profiles.get(c.id)!)
     .sort((a, b) => a.id.localeCompare(b.id))
 
@@ -198,9 +199,13 @@ export const todayKey = () => {
 }
 
 /** FNV-1a hash of the date: same answer for everyone on a given day. */
-export function dailyAnswer(answers: Profile[], date: string): Profile {
+export function dailyAnswer<T>(
+  answers: T[],
+  date: string,
+  game = 'mystery'
+): T {
   let h = 0x811c9dc5
-  for (const ch of `opod-mystery-${date}`) {
+  for (const ch of `opod-${game}-${date}`) {
     h ^= ch.charCodeAt(0)
     h = Math.imul(h, 0x01000193) >>> 0
   }

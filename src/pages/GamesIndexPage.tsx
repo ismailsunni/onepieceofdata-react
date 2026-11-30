@@ -6,6 +6,7 @@ import {
   faBookOpen,
   faUsers,
   faUserSecret,
+  faScissors,
 } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 
@@ -49,6 +50,13 @@ const GAMES: {
     description:
       'A daily mystery character in 8 guesses. Each guess compares debut arc, saga, chapters, bounty, devil fruit and more.',
     icon: faUserSecret,
+  },
+  {
+    path: '/games/chop-chop',
+    label: 'Chop-Chop Hangman',
+    description:
+      'Guess a daily character name letter by letter. Every wrong letter chops a body part off the clown pirate.',
+    icon: faScissors,
   },
 ]
 
