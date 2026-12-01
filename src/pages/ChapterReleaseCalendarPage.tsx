@@ -494,7 +494,7 @@ function ChapterReleaseCalendarPage() {
     // Add any predicted years not already in yearMap
     predictedMap.forEach((_, key) => {
       const year = parseInt(key.split('-')[0])
-      if (!sortedYears.includes(year)) {
+      if (!years.some((y) => y.year === year)) {
         const doubleIssueSpans = new Set<number>()
         predictedDoubleMap.forEach((issueEnd, dKey) => {
           const [dYearStr, dIssueStr] = dKey.split('-')

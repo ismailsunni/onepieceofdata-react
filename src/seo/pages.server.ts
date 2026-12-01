@@ -246,9 +246,7 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
       description,
       image: DEFAULT_OG_IMAGE,
       facts: [],
-      sections: links
-        ? [{ title: `All ${links.length} entries`, links, collapsed: true }]
-        : [],
+      sections: links ? [{ title: 'All entries', links, collapsed: true }] : [],
       breadcrumbs: path === '/' ? [] : [{ name: title, path }],
     })
   }
