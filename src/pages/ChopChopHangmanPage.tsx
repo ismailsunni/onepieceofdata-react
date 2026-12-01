@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchCharacters } from '../services/characterService'
+import { fetchArcs } from '../services/arcService'
 import { getCharacterImageUrl } from '../services/quizService'
 import {
   dailyAnswer,
@@ -16,6 +17,7 @@ import {
 import { shareText } from '../utils/shareGame'
 import { CACHE } from '../constants/cache'
 import type { Character } from '../types/character'
+import type { Arc } from '../types/arc'
 import ChopChopFigure from '../components/hangman/ChopChopFigure'
 import MysteryStatsPanel from '../components/mystery/MysteryStatsPanel'
 import ErrorState from '../components/common/ErrorState'
@@ -26,6 +28,9 @@ const KEY_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
 const norm = (ch: string) =>
   ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
 const isLetter = (ch: string) => /^[A-Z]$/.test(norm(ch))
+const arcAt = (arcs: Arc[], ch: number | null) =>
+  arcs.find((a) => ch != null && a.start_chapter <= ch && ch <= a.end_chapter)
+    ?.title ?? 'Unknown'
 
 export default function ChopChopHangmanPage() {
   const [mode, setMode] = useState<MysteryMode>('daily')
@@ -33,6 +38,11 @@ export default function ChopChopHangmanPage() {
   const characters = useQuery({
     queryKey: ['characters'],
     queryFn: fetchCharacters,
+    staleTime: CACHE.DEFAULT_STALE,
+  })
+  const arcs = useQuery({
+    queryKey: ['arcs'],
+    queryFn: fetchArcs,
     staleTime: CACHE.DEFAULT_STALE,
   })
 
@@ -44,11 +54,12 @@ export default function ChopChopHangmanPage() {
     [characters.data]
   )
   const date = todayKey()
-  const answer = answers.length
-    ? mode === 'daily'
-      ? dailyAnswer(answers, date, 'chop-chop')
-      : answers[Math.floor(seed * answers.length)]
-    : null
+  const answer =
+    answers.length && arcs.data
+      ? mode === 'daily'
+        ? dailyAnswer(answers, date, 'chop-chop')
+        : answers[Math.floor(seed * answers.length)]
+      : null
 
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
@@ -95,6 +106,7 @@ export default function ChopChopHangmanPage() {
         <Game
           key={mode === 'daily' ? date : `p${seed}`}
           answer={answer}
+          arcs={arcs.data!}
           mode={mode}
           storageKey={mode === 'daily' ? `opod-chop-chop-daily-${date}` : null}
           shareTitle={mode === 'daily' ? date : 'Practice'}
@@ -124,12 +136,14 @@ function load(key: string | null): GameState {
 
 function Game({
   answer,
+  arcs,
   mode,
   storageKey,
   shareTitle,
   onPlayAgain,
 }: {
   answer: Character
+  arcs: Arc[]
   mode: MysteryMode
   storageKey: string | null
   shareTitle: string
@@ -140,9 +154,11 @@ function Game({
     loadMysteryStats(mode, STATS_KEY, PART_COUNT)
   )
   const [isNewBest, setIsNewBest] = useState(false)
+  const [copied, setCopied] = useState(false)
   const { guessed } = state
 
   const name = answer.name!
+  const seen = `First seen in ${arcAt(arcs, answer.first_appearance)} · last seen in ${arcAt(arcs, answer.last_appearance)}`
   const letters = new Set([...name].filter(isLetter).map(norm))
   // The hint costs one body part
   const missesOf = (s: GameState) =>
@@ -193,72 +209,70 @@ function Game({
     }
   }, [storageKey, state])
 
-  const share = () => {
+  const share = async () => {
     const trail =
       (state.hint ? '💡' : '') +
       guessed.map((l) => (letters.has(l) ? '🟩' : '🟥')).join('')
     const result = won
       ? `🤡 Solved with ${misses}/${PART_COUNT} parts chopped`
       : '✂️ Chopped to pieces'
-    shareText(
+    const ok = await shareText(
       `🏴‍☠️ One Piece of Data — Chop-Chop Hangman ${shareTitle}\n${result}\n${trail}\nhttps://onepieceofdata.com/games/chop-chop`
     )
+    if (ok) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <ChopChopFigure lost={misses} />
+      {!over && (
+        <>
+          <ChopChopFigure lost={misses} />
 
-      <p
-        className="flex flex-wrap justify-center gap-x-4 gap-y-2 font-mono text-2xl font-bold"
-        aria-label={over ? name : 'Hidden name'}
-      >
-        {name.split(' ').map((word, wi) => (
-          <span key={wi} className="flex gap-1">
-            {[...word].map((ch, ci) => {
-              const shown = !isLetter(ch) || guessed.includes(norm(ch)) || over
-              return (
-                <span
-                  key={ci}
-                  className={`w-6 text-center border-b-2 ${
-                    shown && !guessed.includes(norm(ch)) && isLetter(ch)
-                      ? 'text-red-600 border-red-300'
-                      : 'text-gray-900 border-gray-400'
-                  }`}
-                >
-                  {shown ? ch : ' '}
-                </span>
+          <p
+            className="flex flex-wrap justify-center gap-x-4 gap-y-2 font-mono text-2xl font-bold"
+            aria-label="Hidden name"
+          >
+            {name.split(' ').map((word, wi) => (
+              <span key={wi} className="flex gap-1">
+                {[...word].map((ch, ci) => (
+                  <span
+                    key={ci}
+                    className="w-6 text-center border-b-2 text-gray-900 border-gray-400"
+                  >
+                    {!isLetter(ch) || guessed.includes(norm(ch))
+                      ? ch
+                      : '\u00a0'}
+                  </span>
+                ))}
+              </span>
+            ))}
+          </p>
+
+          <p className="text-center text-sm text-gray-600">
+            {PART_COUNT - misses} parts left
+            {state.hint ? (
+              <span className="block mt-1">{seen}</span>
+            ) : (
+              misses < PART_COUNT - 1 && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <button
+                    type="button"
+                    onClick={() => apply({ ...state, hint: true })}
+                    className="text-blue-600 hover:underline"
+                  >
+                    Hint (costs 1 part)
+                  </button>
+                </>
               )
-            })}
-          </span>
-        ))}
-      </p>
-
-      <p className="text-center text-sm text-gray-600">
-        {PART_COUNT - misses} parts left
-        {state.hint || over ? (
-          <>
-            {' '}
-            · Debuts in chapter {answer.first_appearance ?? '?'} · appears in{' '}
-            {answer.appearance_count ?? answer.chapter_list?.length ?? '?'}{' '}
-            chapters
-          </>
-        ) : (
-          misses < PART_COUNT - 1 && (
-            <>
-              {' '}
-              ·{' '}
-              <button
-                type="button"
-                onClick={() => apply({ ...state, hint: true })}
-                className="text-blue-600 hover:underline"
-              >
-                Hint (costs 1 part)
-              </button>
-            </>
-          )
-        )}
-      </p>
+            )}
+          </p>
+        </>
+      )}
 
       {!over && (
         <div className="flex flex-col items-center gap-1.5">
@@ -310,12 +324,17 @@ function Game({
               {name}
             </p>
           </Link>
+          <p className="text-xs text-gray-600 mt-1">{seen}</p>
           <div className="flex gap-2 mt-4">
             <button
               onClick={share}
-              className="flex-1 py-2.5 border-2 border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors"
+              className={`flex-1 py-2.5 border-2 font-semibold rounded-xl transition-colors ${
+                copied
+                  ? 'border-green-600 text-green-700 bg-green-50'
+                  : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+              }`}
             >
-              Share
+              {copied ? '✓ Copied!' : 'Share'}
             </button>
             {onPlayAgain && (
               <button
