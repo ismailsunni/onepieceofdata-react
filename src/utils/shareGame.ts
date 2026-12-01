@@ -38,19 +38,22 @@ export async function shareImage(
   }
 }
 
-export async function shareText(text: string): Promise<void> {
+/** Returns true when the text was copied to the clipboard. */
+export async function shareText(text: string): Promise<boolean> {
   if (navigator.share) {
     try {
       await navigator.share({ text })
-      return
+      return false
     } catch (err) {
-      if (isAbort(err)) return
+      if (isAbort(err)) return false
     }
   }
   try {
     await navigator.clipboard.writeText(text)
     toast.success('Score copied to clipboard!')
+    return true
   } catch {
     toast.error('Could not share — try copying manually')
+    return false
   }
 }
