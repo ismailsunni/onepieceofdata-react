@@ -8,23 +8,12 @@ import { Character } from '../types/character'
  * @returns Promise resolving to an array of Character records, or [] on error.
  */
 export async function fetchCharacters(): Promise<Character[]> {
+  // Static file generated at build time (scripts/fetch-build-data.ts), so this
+  // large list doesn't count against Supabase egress
   try {
-    if (!supabase) {
-      logger.error('Supabase client is not initialized')
-      return []
-    }
-
-    const { data, error } = await supabase
-      .from('character')
-      .select('*')
-      .order('name', { ascending: true })
-
-    if (error) {
-      logger.error('Error fetching characters:', error)
-      return []
-    }
-
-    return data || []
+    const res = await fetch('/data/characters.json')
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
   } catch (error) {
     logger.error('Error in fetchCharacters:', error)
     return []
