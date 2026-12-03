@@ -11,8 +11,12 @@ import { BUILD_DATA_PATH, type BuildData } from '../src/data/buildData'
 const CHARACTERS_PATH = 'public/data/characters.json'
 const STORY_GRAPH_PATH = 'public/data/story-graph.json'
 
+// Local builds reuse the cache (refresh with `npm run fetch-data`); CI and
+// Netlify always fetch fresh data
 if (
   process.argv.includes('--if-missing') &&
+  !process.env.CI &&
+  !process.env.NETLIFY &&
   existsSync(BUILD_DATA_PATH) &&
   existsSync(CHARACTERS_PATH) &&
   existsSync(STORY_GRAPH_PATH)
@@ -51,7 +55,6 @@ const [
   allCharacters,
   graphNodes,
   graphEdges,
-  characters,
   arcs,
   sagas,
   chapters,
@@ -60,7 +63,7 @@ const [
   occupations,
   devilFruits,
 ] = await Promise.all([
-  fetchAll('character', '*', 'name'),
+  fetchAll<BuildData['characters'][number]>('character', '*', 'name'),
   fetchAll(
     'graph_nodes',
     'id,type,canonical_name,aliases,source_table,source_id',
@@ -71,47 +74,30 @@ const [
     'id,subject_id,relation,object_id,evidence_chapter,evidence_text,confidence',
     'id'
   ),
-  fetchAll<BuildData['characters'][number]>(
-    'character',
-    'id,name,origin,status,bounty,age,appearance_count,first_appearance,last_appearance,chapter_list,arc_list,saga_list,is_likely_character',
-    'id'
-  ),
-  fetchAll<BuildData['arcs'][number]>(
-    'arc',
-    'arc_id,title,start_chapter,end_chapter,saga_id,description',
-    'start_chapter'
-  ),
-  fetchAll<BuildData['sagas'][number]>(
-    'saga',
-    'saga_id,title,start_chapter,end_chapter,description',
-    'start_chapter'
-  ),
-  fetchAll<BuildData['chapters'][number]>(
-    'chapter',
-    'number,volume,title,date',
-    'number'
-  ),
-  fetchAll<BuildData['volumes'][number]>('volume', 'number,title', 'number'),
+  fetchAll<BuildData['arcs'][number]>('arc', '*', 'start_chapter'),
+  fetchAll<BuildData['sagas'][number]>('saga', '*', 'start_chapter'),
+  fetchAll<BuildData['chapters'][number]>('chapter', '*', 'number'),
+  fetchAll<BuildData['volumes'][number]>('volume', '*', 'number'),
   fetchAll<BuildData['affiliations'][number]>(
     'character_affiliation',
-    'character_id,group_name,status',
+    '*',
     'group_name'
   ),
   fetchAll<BuildData['occupations'][number]>(
     'character_occupation',
-    'character_id,role,status',
+    '*',
     'role'
   ),
   fetchAll<BuildData['devilFruits'][number]>(
     'character_devil_fruit',
-    'character_id,fruit_name,english_name,meaning,fruit_type,is_artificial',
+    '*',
     'fruit_name'
   ),
 ])
 
 const data: BuildData = {
   fetchedAt: new Date().toISOString(),
-  characters: characters.filter((c) => c.name),
+  characters: allCharacters.filter((c) => c.name),
   arcs,
   sagas,
   chapters,

@@ -1,6 +1,7 @@
 // Build time: runs a page's React Query queries so the prerendered HTML has
-// its data instead of a loading state. The browser hydrates the same cache
-// and refetches stale queries after load.
+// its data instead of a loading state. Detail-page queries are answered from
+// the bulk snapshot (localQueries.server.ts); the rest hit Supabase once per
+// build. The browser hydrates the same cache and refetches stale queries.
 import {
   QueryClient,
   dehydrate,
@@ -14,6 +15,7 @@ import { characterQueries } from '../queries/character'
 import { arcsQuery, sagasQuery } from '../queries/reference'
 import { sagaArcsQuery, sagaQuery, sagaVolumesQuery } from '../queries/saga'
 import { volumeQueries } from '../queries/volume'
+import { resolveLocally } from './localQueries.server'
 
 // Fetch a query into the page cache; `required` data must be non-empty
 type Fetch = <T, K extends readonly unknown[]>(
@@ -94,7 +96,7 @@ const ROUTES: [RegExp, (param: string, fetch: Fetch) => Promise<unknown>][] = [
   ],
 ]
 
-// Shared across pages for the whole build: arcs and sagas are fetched once
+// Shared across pages for the whole build: Supabase queries run once
 const buildCache = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
 })
@@ -107,7 +109,10 @@ export async function prefetchPage(
     if (!match) continue
     const page = new QueryClient()
     const fetch: Fetch = async (options, required) => {
-      const data = await buildCache.fetchQuery(options)
+      const local = resolveLocally(options.queryKey)
+      const data = await buildCache.fetchQuery(
+        local ? { ...options, queryFn: local as never } : options
+      )
       if (required && (data == null || (Array.isArray(data) && !data.length)))
         throw new Error(`no data for ${JSON.stringify(options.queryKey)}`)
       page.setQueryData<unknown>(options.queryKey as readonly unknown[], data)
