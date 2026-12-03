@@ -28,7 +28,7 @@ writeFileSync(
 )
 writeFileSync(
   `${OUT}/robots.txt`,
-  `User-agent: *\nAllow: /\nDisallow: /embed/\n\nSitemap: ${site}/sitemap.xml\n`
+  `User-agent: *\nAllow: /\nDisallow: /embed/\nDisallow: /analytics/story-graph?\n\nSitemap: ${site}/sitemap.xml\n`
 )
 console.log(`Sitemap: ${urls.length} URLs (lastmod ${lastmod})`)
 

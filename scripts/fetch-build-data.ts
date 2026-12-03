@@ -1,7 +1,7 @@
 // Bulk-fetches the Supabase tables needed at build time (prerender paths,
 // loaders, sitemap, OG images) into one JSON file, so the build never issues
-// per-page queries. Also writes the full character table as a static file the
-// client loads instead of querying Supabase (saves egress).
+// per-page queries. Also writes the full character table and the story graph
+// as static files the client loads instead of querying Supabase (saves egress).
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
@@ -9,11 +9,13 @@ import { loadEnv } from 'vite'
 import { BUILD_DATA_PATH, type BuildData } from '../src/data/buildData'
 
 const CHARACTERS_PATH = 'public/data/characters.json'
+const STORY_GRAPH_PATH = 'public/data/story-graph.json'
 
 if (
   process.argv.includes('--if-missing') &&
   existsSync(BUILD_DATA_PATH) &&
-  existsSync(CHARACTERS_PATH)
+  existsSync(CHARACTERS_PATH) &&
+  existsSync(STORY_GRAPH_PATH)
 )
   process.exit(0)
 
@@ -47,6 +49,8 @@ async function fetchAll<T>(
 const started = Date.now()
 const [
   allCharacters,
+  graphNodes,
+  graphEdges,
   characters,
   arcs,
   sagas,
@@ -57,6 +61,16 @@ const [
   devilFruits,
 ] = await Promise.all([
   fetchAll('character', '*', 'name'),
+  fetchAll(
+    'graph_nodes',
+    'id,type,canonical_name,aliases,source_table,source_id',
+    'id'
+  ),
+  fetchAll(
+    'graph_edges',
+    'id,subject_id,relation,object_id,evidence_chapter,evidence_text,confidence',
+    'id'
+  ),
   fetchAll<BuildData['characters'][number]>(
     'character',
     'id,name,origin,status,bounty,age,appearance_count,first_appearance,last_appearance,chapter_list,arc_list,saga_list,is_likely_character',
@@ -110,6 +124,10 @@ mkdirSync(dirname(BUILD_DATA_PATH), { recursive: true })
 writeFileSync(BUILD_DATA_PATH, JSON.stringify(data))
 mkdirSync(dirname(CHARACTERS_PATH), { recursive: true })
 writeFileSync(CHARACTERS_PATH, JSON.stringify(allCharacters))
+writeFileSync(
+  STORY_GRAPH_PATH,
+  JSON.stringify({ nodes: graphNodes, edges: graphEdges })
+)
 console.log(
   `Build data: ${data.characters.length} characters, ${arcs.length} arcs, ${sagas.length} sagas, ` +
     `${chapters.length} chapters, ${volumes.length} volumes, ${affiliations.length} affiliation rows, ` +
