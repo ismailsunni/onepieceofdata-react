@@ -8,7 +8,7 @@
     "predev": "tsx scripts/fetch-build-data.ts --if-missing",
     "dev": "react-router dev",
     "fetch-data": "tsx scripts/fetch-build-data.ts",
-    "prebuild": "npm run fetch-data",
+    "prebuild": "tsx scripts/fetch-build-data.ts --if-missing",
     "build": "tsc -b && react-router build",
     "postbuild": "tsx scripts/postbuild.ts",
     "preview": "wrangler dev",
