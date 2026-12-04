@@ -9,7 +9,7 @@ export interface MysteryStats {
   wins: number
   currentStreak: number
   bestStreak: number
-  bestGuesses: number // fewest guesses in a win; 0 = no win yet
+  bestGuesses: number // best winning score (fewest guesses by default); 0 = no win yet
   distribution: number[] // wins by guess count, index 0 = 1 guess
 }
 
@@ -38,17 +38,23 @@ export function loadMysteryStats(
   return { ...empty(size), ...loadAll(key)[mode] }
 }
 
-/** Record a finished game; `guesses` is the winning guess count, or null for a loss. */
+/**
+ * Record a finished game; `guesses` is the winning score (1-based), or null for a loss.
+ * `higherIsBetter` flips which score counts as the best (e.g. swaps left).
+ */
 export function saveMysteryResult(
   mode: MysteryMode,
   guesses: number | null,
   key = STORAGE_KEY,
-  size = MAX_GUESSES
+  size = MAX_GUESSES,
+  higherIsBetter = false
 ): { stats: MysteryStats; isNewBest: boolean } {
   const all = loadAll(key)
   const s = { ...empty(size), ...all[mode] }
   const isNewBest =
-    guesses !== null && (s.bestGuesses === 0 || guesses < s.bestGuesses)
+    guesses !== null &&
+    (s.bestGuesses === 0 ||
+      (higherIsBetter ? guesses > s.bestGuesses : guesses < s.bestGuesses))
 
   s.played += 1
   if (guesses !== null) {
