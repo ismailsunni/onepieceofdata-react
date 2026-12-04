@@ -25,6 +25,7 @@ const GAMES_ITEMS: NavItem[] = [
   { to: '/games/name-them-all', label: 'Name Them All' },
   { to: '/games/mystery-character', label: 'Mystery Character' },
   { to: '/games/chop-chop', label: 'Chop-Chop Hangman' },
+  { to: '/games/poneglyph', label: 'Poneglyph' },
 ]
 
 const ANALYTICS_ITEMS: NavItem[] = [

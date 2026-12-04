@@ -5,6 +5,7 @@ import {
   faUsers,
   faUserSecret,
   faScissors,
+  faTableCells,
 } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 
@@ -55,5 +56,12 @@ export const GAMES: {
     description:
       'Guess a daily character name letter by letter. Every wrong letter chops a body part off the clown pirate.',
     icon: faScissors,
+  },
+  {
+    path: '/games/poneglyph',
+    label: 'Poneglyph',
+    description:
+      'A daily crossword of character names with its letters scrambled. Swap tiles to restore it before you run out of swaps.',
+    icon: faTableCells,
   },
 ]
