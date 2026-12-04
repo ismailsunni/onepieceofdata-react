@@ -42,6 +42,10 @@ export default [
     route('analytics/character-timeline', 'pages/CharacterTimelinePage.tsx'),
     route('analytics/chapter-releases', 'pages/ChapterReleaseCalendarPage.tsx'),
     route('analytics/word-cloud', 'pages/CharacterWordCloudPage.tsx'),
+    route(
+      'analytics/chapter-title-cloud',
+      'pages/ChapterTitleWordCloudPage.tsx'
+    ),
     route('analytics/appearance-race', 'pages/CharacterAppearanceRacePage.tsx'),
     route(
       'analytics/release-predictor',

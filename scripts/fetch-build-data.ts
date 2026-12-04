@@ -10,6 +10,7 @@ import { BUILD_DATA_PATH, type BuildData } from '../src/data/buildData'
 
 const CHARACTERS_PATH = 'public/data/characters.json'
 const STORY_GRAPH_PATH = 'public/data/story-graph.json'
+const CHAPTERS_PATH = 'public/data/chapters.json'
 
 // Local builds reuse the cache (refresh with `npm run fetch-data`); CI and
 // Netlify always fetch fresh data
@@ -19,7 +20,8 @@ if (
   !process.env.NETLIFY &&
   existsSync(BUILD_DATA_PATH) &&
   existsSync(CHARACTERS_PATH) &&
-  existsSync(STORY_GRAPH_PATH)
+  existsSync(STORY_GRAPH_PATH) &&
+  existsSync(CHAPTERS_PATH)
 )
   process.exit(0)
 
@@ -113,6 +115,10 @@ writeFileSync(CHARACTERS_PATH, JSON.stringify(allCharacters))
 writeFileSync(
   STORY_GRAPH_PATH,
   JSON.stringify({ nodes: graphNodes, edges: graphEdges })
+)
+writeFileSync(
+  CHAPTERS_PATH,
+  JSON.stringify(chapters.map(({ number, title }) => ({ number, title })))
 )
 console.log(
   `Build data: ${data.characters.length} characters, ${arcs.length} arcs, ${sagas.length} sagas, ` +
