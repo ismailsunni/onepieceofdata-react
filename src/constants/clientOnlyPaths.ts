@@ -10,6 +10,7 @@ export const CLIENT_ONLY_PATHS = [
   '/analytics/story-graph',
   '/analytics/character-timeline',
   '/analytics/word-cloud',
+  '/analytics/chapter-title-cloud',
   '/analytics/appearance-race',
   '/analytics/character-compare',
 ]

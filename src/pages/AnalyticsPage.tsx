@@ -323,6 +323,30 @@ function AnalyticsPage() {
       iconColor: 'text-fuchsia-600',
     },
     {
+      title: 'Chapter Title Word Cloud',
+      description:
+        'The words used most in chapter titles — click a word to list every chapter that uses it',
+      path: '/analytics/chapter-title-cloud',
+      icon: (
+        <svg
+          className="w-8 h-8"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M7 8h10M7 12h6m-6 4h10M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"
+          />
+        </svg>
+      ),
+      bgColor: 'bg-indigo-50',
+      borderColor: 'border-indigo-200',
+      iconColor: 'text-indigo-600',
+    },
+    {
       title: 'Appearance Race',
       description:
         'Animated top-10 leaderboard of character appearances in a rolling chapter window — watch rankings evolve across the series',
