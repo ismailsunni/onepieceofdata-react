@@ -29,6 +29,32 @@ import CharacterGuessInput from '../components/whoami/CharacterGuessInput'
 import MysteryGuessCard from '../components/mystery/MysteryGuessCard'
 import MysteryStatsPanel from '../components/mystery/MysteryStatsPanel'
 import ErrorState from '../components/common/ErrorState'
+import GameHeader from '../components/games/GameHeader'
+import NextDaily from '../components/games/NextDaily'
+
+const help = (
+  <>
+    <p>
+      Guess the One Piece character in {MAX_GUESSES} tries. Each guess is
+      compared with the answer:
+    </p>
+    <ul>
+      <li>
+        Green means it matches: debut arc and saga, chapters, arcs, bounty,
+        origin, status, devil fruit or affiliation.
+      </li>
+      <li>↑ / ↓ mean the answer is higher or later, lower or earlier.</li>
+      <li>
+        🤝 shows how many chapters your guess shares with the answer, or how
+        many co-appearance steps apart they are.
+      </li>
+    </ul>
+    <p>
+      Daily: the same character for everyone today. Practice: as many as you
+      like.
+    </p>
+  </>
+)
 
 const q = <T,>(key: string, fn: () => Promise<T>) => ({
   queryKey: [key],
@@ -74,13 +100,15 @@ export default function MysteryCharacterPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
-      <h1 className="text-3xl font-bold text-gray-900 text-center mb-2">
-        Mystery Character
-      </h1>
-      <p className="text-gray-600 text-center mb-4">
-        Guess the One Piece character in {MAX_GUESSES} tries. Each guess reveals
-        how close you are.
-      </p>
+      <GameHeader
+        id="mystery-character"
+        title="Mystery Character"
+        help={help}
+        stats={{
+          size: MAX_GUESSES,
+          note: 'Score = guesses until found (fewer is better); giving up or running out counts as a loss.',
+        }}
+      />
 
       <div
         role="group"
@@ -247,6 +275,11 @@ function Game({
           <p className="text-lg font-semibold mb-3">
             {won ? `🎉 Got it in ${guesses.length}!` : 'The answer was…'}
           </p>
+          {mode === 'daily' && (
+            <div className="mb-3">
+              <NextDaily />
+            </div>
+          )}
           <Link
             to={`/characters/${encodeURIComponent(answer.id)}`}
             className="inline-block group"

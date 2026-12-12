@@ -59,7 +59,7 @@ export function buildWordPool(
 }
 
 /** mulberry32: small deterministic PRNG so a seed always gives the same puzzle. */
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
