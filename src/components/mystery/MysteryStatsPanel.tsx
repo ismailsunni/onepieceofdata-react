@@ -6,12 +6,14 @@ export default function MysteryStatsPanel({
   highlight,
   offset = 0,
   unit = 'guesses',
+  labels,
 }: {
   stats: MysteryStats
   isNewBest?: boolean
   highlight?: number // guess count of the game just won
   offset?: number // shown value = stored count + offset
   unit?: string
+  labels?: string[] // row names when scores are grouped into buckets
 }) {
   if (stats.played === 0) return null
   const max = Math.max(1, ...stats.distribution)
@@ -20,7 +22,12 @@ export default function MysteryStatsPanel({
     ['Win %', Math.round((stats.wins / stats.played) * 100)],
     ['Streak', stats.currentStreak],
     ['Best Streak', stats.bestStreak],
-    ['Best', stats.bestGuesses ? `${stats.bestGuesses + offset} ${unit}` : '—'],
+    [
+      'Best',
+      stats.bestGuesses
+        ? `${labels?.[stats.bestGuesses - 1] ?? stats.bestGuesses + offset} ${unit}`
+        : '—',
+    ],
   ]
 
   return (
@@ -39,7 +46,9 @@ export default function MysteryStatsPanel({
       <div className="space-y-1" aria-label="Guess distribution">
         {stats.distribution.map((n, i) => (
           <div key={i} className="flex items-center gap-2 text-xs">
-            <span className="w-3 text-gray-600">{i + 1 + offset}</span>
+            <span className={`${labels ? 'w-10' : 'w-3'} text-gray-600`}>
+              {labels?.[i] ?? i + 1 + offset}
+            </span>
             <div
               className={`h-4 rounded px-1.5 text-right font-semibold text-white ${
                 highlight === i + 1 ? 'bg-green-600' : 'bg-gray-400'

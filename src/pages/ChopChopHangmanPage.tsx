@@ -21,10 +21,31 @@ import type { Arc } from '../types/arc'
 import ChopChopFigure from '../components/hangman/ChopChopFigure'
 import MysteryStatsPanel from '../components/mystery/MysteryStatsPanel'
 import ErrorState from '../components/common/ErrorState'
+import GameHeader from '../components/games/GameHeader'
+import NextDaily from '../components/games/NextDaily'
 
 const STATS_KEY = 'opod-chop-chop-stats'
 const PART_COUNT = 7 // body parts in ChopChopFigure
 const KEY_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
+
+const help = (
+  <>
+    <p>
+      Guess the One Piece character letter by letter. Every wrong letter chops
+      off a body part — lose all {PART_COUNT} and it&apos;s over.
+    </p>
+    <ul>
+      <li>Tap the keys or type on your keyboard.</li>
+      <li>
+        💡 The hint shows when the character was seen, and costs one body part.
+      </li>
+    </ul>
+    <p>
+      Daily: the same character for everyone today. Practice: as many as you
+      like.
+    </p>
+  </>
+)
 const norm = (ch: string) =>
   ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
 const isLetter = (ch: string) => /^[A-Z]$/.test(norm(ch))
@@ -63,13 +84,18 @@ export default function ChopChopHangmanPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
-      <h1 className="text-3xl font-bold text-gray-900 text-center mb-2">
-        Chop-Chop Hangman
-      </h1>
-      <p className="text-gray-600 text-center mb-4">
-        Guess the One Piece character letter by letter. Every wrong letter chops
-        off a body part — lose all {PART_COUNT} and it's over.
-      </p>
+      <GameHeader
+        id="chop-chop"
+        title="Chop-Chop Hangman"
+        help={help}
+        stats={{
+          statsKey: STATS_KEY,
+          size: PART_COUNT,
+          offset: -1,
+          unit: 'misses',
+          note: 'Score = wrong letters (fewer is better), the hint counts as one; losing every part counts as a loss.',
+        }}
+      />
 
       <div
         role="group"
@@ -311,6 +337,11 @@ function Game({
               ? `🎉 Solved with ${misses} ${misses === 1 ? 'miss' : 'misses'}!`
               : '✂️ Chopped to pieces! The answer was…'}
           </p>
+          {mode === 'daily' && (
+            <div className="mb-3">
+              <NextDaily />
+            </div>
+          )}
           <Link
             to={`/characters/${encodeURIComponent(answer.id)}`}
             className="inline-block group"

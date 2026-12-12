@@ -67,6 +67,8 @@ export default [
     route('games/mystery-character', 'pages/MysteryCharacterPage.tsx'),
     route('games/chop-chop', 'pages/ChopChopHangmanPage.tsx'),
     route('games/poneglyph', 'pages/PoneglyphPage.tsx'),
+    route('games/name-scramble', 'pages/NameScramblePage.tsx'),
+    route('games/nakamatic', 'pages/NakamaticPage.tsx'),
     route('about', 'pages/AboutPage.tsx'),
     route('changelog', 'pages/ChangelogPage.tsx'),
     route('chat', 'pages/ChatPage.tsx'),

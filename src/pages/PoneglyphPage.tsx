@@ -25,12 +25,44 @@ import { shareText } from '../utils/shareGame'
 import { CACHE } from '../constants/cache'
 import MysteryStatsPanel from '../components/mystery/MysteryStatsPanel'
 import ErrorState from '../components/common/ErrorState'
+import GameHeader from '../components/games/GameHeader'
+import NextDaily from '../components/games/NextDaily'
 
 const TILE: Record<TileColor, string> = {
   green: 'bg-green-600 text-white border-green-700',
   yellow: 'bg-amber-400 text-gray-900 border-amber-500',
   gray: 'bg-gray-200 text-gray-900 border-gray-300',
 }
+const help = (
+  <>
+    <p>
+      The crossword is made of One Piece character names, but its letters are
+      scrambled. Tap two tiles to swap them before you run out of swaps.
+    </p>
+    <ul>
+      <li>🟩 right spot</li>
+      <li>🟨 belongs elsewhere in a word through that tile</li>
+      <li>⬜ belongs in another word</li>
+    </ul>
+    <p>
+      East Blue uses the best-known names; New World adds the deep cuts. Each
+      level has its own daily puzzle and stats.
+    </p>
+    <p className="text-gray-500">
+      Inspired by{' '}
+      <a
+        href="https://crosswordle.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-blue-600 hover:underline"
+      >
+        Crosswordle
+      </a>
+      .
+    </p>
+  </>
+)
+
 const EMOJI: Record<TileColor, string> = {
   green: '🟩',
   yellow: '🟨',
@@ -67,29 +99,18 @@ export default function PoneglyphPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
-      <h1 className="text-3xl font-bold text-gray-900 text-center mb-2">
-        Poneglyph
-      </h1>
-      <details className="text-sm text-gray-600 text-center mb-4">
-        <summary className="cursor-pointer text-blue-600 hover:underline">
-          How to play
-        </summary>
-        <p className="mt-2">
-          The crossword is made of One Piece character names, but its letters
-          are scrambled. Tap two tiles to swap them before you run out of swaps.
-          🟩 right spot, 🟨 belongs elsewhere in a word through that tile, ⬜
-          belongs in another word. Inspired by{' '}
-          <a
-            href="https://crosswordle.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-600 hover:underline"
-          >
-            Crosswordle
-          </a>
-          .
-        </p>
-      </details>
+      <GameHeader
+        id="poneglyph"
+        title="Poneglyph"
+        help={help}
+        stats={{
+          statsKey: `opod-poneglyph-stats-left-${level}`,
+          size: SPARE_SWAPS + 1,
+          offset: -1,
+          unit: 'swaps left',
+          note: `${levelInfo.label} level. Score = swaps to spare (more is better); running out counts as a loss.`,
+        }}
+      />
 
       <div
         role="group"
@@ -356,6 +377,11 @@ function Game({
                   ? `🧩 Solved, ${-left} ${left === -1 ? 'swap' : 'swaps'} over. Counted as failed.`
                   : '💥 Out of swaps! The names were…'}
             </DialogTitle>
+            {mode === 'daily' && (
+              <div className="mb-3">
+                <NextDaily />
+              </div>
+            )}
             <ul className="flex flex-wrap justify-center gap-2 text-sm">
               {puzzle.words.map((w) => (
                 <li key={w.word}>

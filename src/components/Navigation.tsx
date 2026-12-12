@@ -4,6 +4,7 @@ import DesktopDropdown from './navigation/DesktopDropdown'
 import MobileAccordion from './navigation/MobileAccordion'
 import type { NavItem } from './navigation/DesktopDropdown'
 import { useAuth } from '../contexts/AuthContext'
+import { GAMES } from '../constants/games'
 
 const EXPLORE_ITEMS: NavItem[] = [
   { to: '/characters', label: 'Characters' },
@@ -19,13 +20,7 @@ const EXPLORE_ITEMS: NavItem[] = [
 
 const GAMES_ITEMS: NavItem[] = [
   { to: '/games', label: 'All Games', exact: true },
-  { to: '/games/guess-character', label: 'Guess the Character' },
-  { to: '/games/who-am-i', label: 'Who Am I?' },
-  { to: '/games/one-chapter-wonders', label: 'One-Chapter Wonders' },
-  { to: '/games/name-them-all', label: 'Name Them All' },
-  { to: '/games/mystery-character', label: 'Mystery Character' },
-  { to: '/games/chop-chop', label: 'Chop-Chop Hangman' },
-  { to: '/games/poneglyph', label: 'Poneglyph' },
+  ...GAMES.map((g) => ({ to: g.path, label: g.label })),
 ]
 
 const ANALYTICS_ITEMS: NavItem[] = [
