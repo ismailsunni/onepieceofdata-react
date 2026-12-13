@@ -1,5 +1,6 @@
 import { useId, useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import type { Character } from '../../types/character'
+import { matchCharacters } from '../../utils/matchCharacters'
 
 interface CharacterGuessInputProps {
   characters: Character[]
@@ -25,13 +26,10 @@ export default function CharacterGuessInput({
   const listboxId = useId()
   const optionId = (i: number) => `${listboxId}-opt-${i}`
 
-  const filtered = useMemo(() => {
-    const q = query.toLowerCase().trim()
-    if (!q) return []
-    return characters
-      .filter((c) => c.name?.toLowerCase().includes(q))
-      .slice(0, 50)
-  }, [characters, query])
+  const filtered = useMemo(
+    () => matchCharacters(characters, query),
+    [characters, query]
+  )
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
