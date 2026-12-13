@@ -27,6 +27,7 @@ import GameHeader from '../components/games/GameHeader'
 import NextDaily from '../components/games/NextDaily'
 import CharacterGuessInput from '../components/whoami/CharacterGuessInput'
 import ErrorState from '../components/common/ErrorState'
+import CharacterAvatar from '../components/common/CharacterAvatar'
 
 const STATS_KEY = 'opod-nakamatic-stats'
 
@@ -34,17 +35,23 @@ const help = (
   <>
     <p>
       Find the secret character. Every guess shows how close it is: how much
-      that character shares the story with the secret one, by the chapters they
-      both appear in.
+      more often that character appears in the same chapters as the secret one
+      than chance would predict. Characters who are in almost every chapter,
+      like the Straw Hats, tell you little.
     </p>
     <ul>
       <li>
         The {TOP} closest characters get a rank: {TOP}/{TOP} is the nearest.
       </li>
       <li>
-        Further away is 😐 lukewarm, or 🥶 cold if they never share a chapter.
+        Further away is 😐 lukewarm, or 🥶 cold if they appear together less
+        than chance.
       </li>
       <li>Stuck? 💡 Hint reveals a character halfway to the answer.</li>
+      <li>
+        Tap a name to open their profile (in a new tab while you&apos;re still
+        playing).
+      </li>
     </ul>
     <p>
       Daily: the same character for everyone today. Practice: as many as you
@@ -308,20 +315,24 @@ function Game({
               {name(answer)}
             </p>
           </Link>
-          <p className="text-sm text-gray-600">
-            Nearest:{' '}
-            {t.order.slice(0, 10).map((id, i) => (
-              <span key={id}>
-                {i > 0 && ', '}
+          <p className="text-sm text-gray-600">Nearest:</p>
+          <ul className="flex flex-wrap justify-center gap-2 text-sm">
+            {t.order.slice(0, 10).map((id) => (
+              <li key={id}>
                 <Link
                   to={`/characters/${encodeURIComponent(id)}`}
-                  className="hover:text-blue-600"
+                  className="inline-flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full border border-gray-300 text-gray-700 hover:text-blue-600 hover:border-blue-300 transition-colors"
                 >
+                  <CharacterAvatar
+                    id={id}
+                    name={name(id)}
+                    className="w-6 h-6 text-[10px]"
+                  />
                   {name(id)}
                 </Link>
-              </span>
+              </li>
             ))}
-          </p>
+          </ul>
           {mode === 'daily' && <NextDaily />}
           <div className="flex gap-2">
             <button
@@ -366,7 +377,7 @@ function Game({
             </tr>
           </thead>
           <tbody>
-            <GuessRow r={latest} answer={answer} latest />
+            <GuessRow r={latest} answer={answer} playing={!over} latest />
             {rest.length > 0 && (
               <tr>
                 <td
@@ -391,7 +402,7 @@ function Game({
               </tr>
             )}
             {rest.map((r) => (
-              <GuessRow key={r.id} r={r} answer={answer} />
+              <GuessRow key={r.id} r={r} answer={answer} playing={!over} />
             ))}
           </tbody>
         </table>
@@ -432,10 +443,12 @@ function Game({
 function GuessRow({
   r,
   answer,
+  playing,
   latest = false,
 }: {
   r: Row
   answer: string
+  playing: boolean
   latest?: boolean
 }) {
   return (
@@ -444,8 +457,21 @@ function GuessRow({
       <td
         className={`py-1.5 pr-2 font-semibold ${latest ? 'text-blue-600' : 'text-gray-900'}`}
       >
-        {r.name}
-        {r.hint && ' 💡'}
+        {/* A new tab while playing, so a practice game isn't lost */}
+        <Link
+          to={`/characters/${encodeURIComponent(r.id)}`}
+          target={playing ? '_blank' : undefined}
+          rel={playing ? 'noopener' : undefined}
+          className="inline-flex items-center gap-2 hover:text-blue-600 hover:underline"
+        >
+          <CharacterAvatar
+            id={r.id}
+            name={r.name}
+            className="w-7 h-7 text-[10px]"
+          />
+          {r.name}
+          {r.hint && <span title="Hint">💡</span>}
+        </Link>
       </td>
       <td className="py-1.5 pr-3 text-right tabular-nums text-gray-900">
         {r.sim.toFixed(2)}

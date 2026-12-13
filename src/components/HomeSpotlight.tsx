@@ -10,7 +10,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import { supabase } from '../services/supabase'
 import { STRAW_HAT_COLORS } from '../constants/strawHatColors'
-import { getCharacterImageUrl } from '../utils/characterImage'
+import CharacterAvatar from './common/CharacterAvatar'
 
 interface CharacterRow {
   id: string
@@ -148,29 +148,6 @@ function formatBounty(bounty: number | null): string {
   if (bounty >= 1_000_000_000) return `฿${(bounty / 1_000_000_000).toFixed(2)}B`
   if (bounty >= 1_000_000) return `฿${(bounty / 1_000_000).toFixed(0)}M`
   return `฿${bounty.toLocaleString('en-US')}`
-}
-
-function CharacterAvatar({ id, name }: { id: string; name: string | null }) {
-  const [errored, setErrored] = useState(false)
-  const url = getCharacterImageUrl(id)
-
-  return (
-    <div className="shrink-0 w-16 h-16 rounded-full overflow-hidden border-2 border-gray-200 bg-gray-100 shadow-sm">
-      {!errored ? (
-        <img
-          src={url}
-          alt={name || 'Character portrait'}
-          loading="lazy"
-          onError={() => setErrored(true)}
-          className="w-full h-full object-cover object-top"
-        />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center bg-blue-600 text-white text-sm font-bold">
-          {(name || '?').slice(0, 2).toUpperCase()}
-        </div>
-      )}
-    </div>
-  )
 }
 
 function CharacterRowItem({
