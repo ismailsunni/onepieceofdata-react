@@ -5,7 +5,7 @@ export const TOP = 100
 
 export interface Target {
   answer: string
-  /** Similarity to the answer, 0–100, for every guessable character. */
+  /** Similarity to the answer, −100–100, for every guessable character. */
   sims: Map<string, number>
   /** The TOP nearest characters, nearest first (answer excluded). */
   order: string[]
@@ -17,16 +17,24 @@ export interface Target {
 export const isGuessable = (c: Character) =>
   !!c.name && c.is_likely_character !== false && !!c.chapter_list?.length
 
-/** Cosine similarity of chapter appearances: how much two characters share the story. */
+/**
+ * Correlation (phi) of chapter appearances: do two characters appear together
+ * more than chance? Characters in nearly every chapter, like the Straw Hats,
+ * carry little signal, so they don't crowd every answer's top ranks.
+ */
 export function buildTarget(characters: Character[], answerId: string): Target {
   const answer = characters.find((c) => c.id === answerId)!
   const chapters = new Set(answer.chapter_list)
+  const total = new Set(characters.flatMap((c) => c.chapter_list ?? [])).size
+  const a = chapters.size
   const sims = new Map<string, number>()
   for (const c of characters) {
     const list = c.chapter_list ?? []
     if (!list.length) continue
     const shared = list.filter((ch) => chapters.has(ch)).length
-    sims.set(c.id, (100 * shared) / Math.sqrt(list.length * chapters.size))
+    const g = list.length
+    const spread = Math.sqrt(a * g * (total - a) * (total - g))
+    sims.set(c.id, spread ? (100 * (shared * total - a * g)) / spread : 0)
   }
   const order = [...sims.keys()]
     .filter((id) => id !== answerId)

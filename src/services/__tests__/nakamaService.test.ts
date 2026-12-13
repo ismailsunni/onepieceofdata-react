@@ -32,6 +32,21 @@ describe('nakamaService', () => {
     expect(t.order).not.toContain('c0')
   })
 
+  it('ranks a co-star above a character who is in every chapter', () => {
+    const ch = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => from + i)
+    const t = buildTarget(
+      [
+        { id: 'answer', name: 'A', chapter_list: ch(1, 10) },
+        { id: 'everywhere', name: 'E', chapter_list: ch(1, 100) },
+        { id: 'costar', name: 'C', chapter_list: [...ch(1, 8), 50, 60] },
+      ] as Character[],
+      'answer'
+    )
+    expect(t.order[0]).toBe('costar')
+    expect(t.sims.get('costar')!).toBeGreaterThan(t.sims.get('everywhere')!)
+  })
+
   it('hints halfway between the best guess and the answer', () => {
     const t = buildTarget(chars(TOP + 20), 'c0')
     const hint = hintFor(t, [])
