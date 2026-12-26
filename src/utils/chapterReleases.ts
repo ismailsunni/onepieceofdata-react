@@ -279,3 +279,11 @@ export function weekStatus(
     return 'break, no new chapter expected (estimate).'
   return 'no estimate available yet.'
 }
+
+/** "Days away" label for an estimated date */
+export function daysAwayLabel(date: string, today: string): string {
+  const days = daysBetween(today, date)
+  if (days < 0) return 'Date passed'
+  if (days === 0) return 'Today'
+  return days === 1 ? 'Tomorrow' : `~${days}d`
+}

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchCharacterChapterList } from '../services/analyticsService'
 import { chapterReleasesQuery } from '../queries/releases'
 import {
-  daysBetween,
+  daysAwayLabel,
   forecastReleases,
   formatReleaseDate,
   type ChapterRelease,
@@ -11,6 +11,7 @@ import {
 import { fetchCharacters } from '../services/characterService'
 import { Link, useRouteLoaderData } from 'react-router'
 import type { PageSeo } from '../seo/types'
+import { useToday } from '../hooks/useToday'
 import { ReleaseSummary } from '../components/analytics/ReleaseSummary'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StatCard, FilterButton } from '../components/analytics'
@@ -172,6 +173,10 @@ function ChapterReleaseCalendarPage() {
   const seo = useRouteLoaderData<{ seo: PageSeo | null }>(
     'layouts/AppLayout'
   )?.seo
+  // Filled in after hydration: the build date is not the visitor's date
+  const today = useToday()
+  const daysAway = (date: string) => (today ? daysAwayLabel(date, today) : '–')
+
   const [theme, setTheme] = useState<VisualizationTheme>('jump')
   const [isCompact, setIsCompact] = useState(false)
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(
@@ -788,9 +793,7 @@ function ChapterReleaseCalendarPage() {
                           {formatReleaseDate(entry.date)}
                         </td>
                         <td className="px-4 py-3 text-gray-500">
-                          {daysBetween(forecast.latest.date, entry.date) <= 1
-                            ? 'Tomorrow'
-                            : `~${daysBetween(forecast.latest.date, entry.date)}d`}
+                          {daysAway(entry.date)}
                         </td>
                       </tr>
                     ) : (
@@ -818,7 +821,7 @@ function ChapterReleaseCalendarPage() {
                           {formatReleaseDate(entry.date)}
                         </td>
                         <td className="px-4 py-2 text-gray-400 text-xs">
-                          ~{daysBetween(forecast.latest.date, entry.date)}d
+                          {daysAway(entry.date)}
                         </td>
                       </tr>
                     )
