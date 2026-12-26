@@ -518,8 +518,7 @@ function CharacterDetailPage() {
                 <div className="flex flex-wrap items-center gap-3 mt-4">
                   {character.name && (
                     <Link
-                      to={`/analytics/story-graph?focus=${encodeURIComponent(character.name)}`}
-                      rel="nofollow"
+                      to={`/analytics/story-graph#focus=${encodeURIComponent(character.name)}`}
                       className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 hover:bg-fuchsia-100 transition-colors shadow-sm"
                       title="Open this character in the Story Graph"
                     >
