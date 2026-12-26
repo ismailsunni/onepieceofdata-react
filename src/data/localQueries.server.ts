@@ -9,6 +9,7 @@ import {
   devilFruitUsers,
   occupationHolders,
 } from '../queries/members'
+import { toChapterReleases } from '../utils/chapterReleases'
 import type { GraphNode, StoryGraphData } from '../types/storyGraph'
 import { BUILD_DATA_PATH, type BuildData } from './buildData'
 
@@ -135,6 +136,8 @@ const RESOLVERS: Record<
       ? { startVol: Math.min(...volumes), endVol: Math.max(...volumes) }
       : { startVol: null, endVol: null }
   },
+  'chapter-releases': (t) =>
+    toChapterReleases(t.chapters as never, t.arcs as never, t.sagas as never),
   'affiliation-members': (t, group: string) =>
     affiliationMembers(
       group,

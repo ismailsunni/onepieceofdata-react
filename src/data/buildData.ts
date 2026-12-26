@@ -46,6 +46,7 @@ export interface BuildData {
     volume: number | null
     title: string | null
     date: string | null
+    jump: string | null
   }[]
   volumes: { number: number; title: string | null }[]
   affiliations: { character_id: string; group_name: string; status: string }[]

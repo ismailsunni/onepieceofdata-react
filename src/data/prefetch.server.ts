@@ -17,6 +17,7 @@ import {
   devilFruitUsersQuery,
   occupationHoldersQuery,
 } from '../queries/members'
+import { chapterReleasesQuery } from '../queries/releases'
 import { arcsQuery, sagasQuery } from '../queries/reference'
 import { sagaArcsQuery, sagaQuery, sagaVolumesQuery } from '../queries/saga'
 import { volumeQueries } from '../queries/volume'
@@ -40,6 +41,10 @@ const ROUTES: [RegExp, (param: string, fetch: Fetch) => Promise<unknown>][] = [
         f(q.topAlive),
       ])
     },
+  ],
+  [
+    /^\/analytics\/(chapter-releases|release-predictor)$/,
+    (_, f) => f(chapterReleasesQuery, true),
   ],
   [
     /^\/characters\/([^/]+)$/,
