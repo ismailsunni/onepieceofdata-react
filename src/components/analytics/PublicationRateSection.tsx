@@ -1,8 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import {
-  fetchChapterReleases,
-  ChapterRelease,
-} from '../../services/analyticsService'
+import { chapterReleasesQuery } from '../../queries/releases'
 import { computeYearlyPublicationStats } from '../../services/analytics/chapterAnalytics'
 import { useMemo } from 'react'
 import { StatCard } from '.'
@@ -20,15 +17,7 @@ import {
 import { CHART_COLORS } from '../../constants/chartColors'
 
 export function PublicationRateSection() {
-  const {
-    data: releases,
-    isLoading,
-    error,
-  } = useQuery<ChapterRelease[]>({
-    queryKey: ['analytics', 'chapter-releases'],
-    queryFn: fetchChapterReleases,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  })
+  const { data: releases, isLoading, error } = useQuery(chapterReleasesQuery)
 
   // Calculate yearly statistics (chapters and breaks per year)
   const yearlyStats = useMemo(
@@ -222,7 +211,7 @@ export function PublicationRateSection() {
     )
   }
 
-  if (error) {
+  if (error && !releases) {
     return (
       <div className="text-center text-red-600">
         <p>Error loading publication rate data. Please try again later.</p>

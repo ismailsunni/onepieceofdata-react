@@ -1,5 +1,6 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import ErrorState from '../components/common/ErrorState'
 import { useState, useCallback } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -148,7 +149,8 @@ function CharacterDetailPage() {
   const {
     data: character,
     isLoading,
-    error,
+    isError,
+    refetch,
   } = useQuery({ ...q.character, enabled: !!id })
 
   // Arcs and sagas for name mapping
@@ -209,7 +211,15 @@ function CharacterDetailPage() {
     )
   }
 
-  if (error || !character) {
+  if (!character && isError) {
+    return (
+      <main className="min-h-screen bg-gray-50">
+        <ErrorState onRetry={() => refetch()} />
+      </main>
+    )
+  }
+
+  if (!character) {
     return (
       <main className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-6 py-8">
@@ -508,8 +518,7 @@ function CharacterDetailPage() {
                 <div className="flex flex-wrap items-center gap-3 mt-4">
                   {character.name && (
                     <Link
-                      to={`/analytics/story-graph?focus=${encodeURIComponent(character.name)}`}
-                      rel="nofollow"
+                      to={`/analytics/story-graph#focus=${encodeURIComponent(character.name)}`}
                       className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 hover:bg-fuchsia-100 transition-colors shadow-sm"
                       title="Open this character in the Story Graph"
                     >

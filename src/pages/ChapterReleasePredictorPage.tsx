@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import {
-  fetchChapterReleases,
-  ChapterRelease,
-} from '../services/analyticsService'
+import { useToday } from '../hooks/useToday'
+import { daysAwayLabel, formatReleaseDate } from '../utils/chapterReleases'
+import { chapterReleasesQuery } from '../queries/releases'
+import { ChapterRelease } from '../services/analyticsService'
 import { Link } from 'react-router-dom'
 import { useMemo, useState, useCallback } from 'react'
 import { StatCard } from '../components/analytics'
@@ -22,7 +22,6 @@ interface DatePredictionResult {
   estimatedChapter: number
   earliestChapter: number
   latestChapter: number
-  daysAway: number
 }
 
 function useChapterPrediction(releases: ChapterRelease[] | undefined) {
@@ -93,22 +92,22 @@ function useChapterPrediction(releases: ChapterRelease[] | undefined) {
   const predictByDate = useCallback(
     (targetDate: Date): DatePredictionResult | null => {
       if (!cadenceStats) return null
-      const daysAway =
+      const daysSinceLatest =
         (targetDate.getTime() - cadenceStats.latestChapterDate.getTime()) /
         (1000 * 60 * 60 * 24)
-      if (daysAway <= 0) return null
+      if (daysSinceLatest <= 0) return null
 
       const estimated = Math.floor(
         cadenceStats.latestChapterNumber +
-          daysAway / cadenceStats.avgDaysPerChapter
+          daysSinceLatest / cadenceStats.avgDaysPerChapter
       )
       const earliest = Math.floor(
         cadenceStats.latestChapterNumber +
-          daysAway / cadenceStats.pessimisticDays
+          daysSinceLatest / cadenceStats.pessimisticDays
       )
       const latest = Math.floor(
         cadenceStats.latestChapterNumber +
-          daysAway / cadenceStats.optimisticDays
+          daysSinceLatest / cadenceStats.optimisticDays
       )
 
       return {
@@ -116,7 +115,6 @@ function useChapterPrediction(releases: ChapterRelease[] | undefined) {
         estimatedChapter: estimated,
         earliestChapter: earliest,
         latestChapter: latest,
-        daysAway: Math.round(daysAway),
       }
     },
     [cadenceStats]
@@ -126,15 +124,6 @@ function useChapterPrediction(releases: ChapterRelease[] | undefined) {
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    weekday: 'short',
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
 
 type ChapterResult =
   | { type: 'prediction'; data: PredictionResult }
@@ -147,15 +136,10 @@ type DateResult =
 // ─── Page Component ─────────────────────────────────────────────────────────
 
 function ChapterReleasePredictorPage() {
-  const {
-    data: releases,
-    isLoading,
-    error,
-  } = useQuery<ChapterRelease[]>({
-    queryKey: ['analytics', 'chapter-releases'],
-    queryFn: fetchChapterReleases,
-    staleTime: 5 * 60 * 1000,
-  })
+  const today = useToday()
+  const daysAway = (date: Date) =>
+    today ? daysAwayLabel(date.toISOString().slice(0, 10), today) : '–'
+  const { data: releases, isLoading } = useQuery(chapterReleasesQuery)
 
   const { cadenceStats, predict, predictByDate } =
     useChapterPrediction(releases)
@@ -203,7 +187,7 @@ function ChapterReleasePredictorPage() {
       setDateResult(null)
       return
     }
-    const target = new Date(dateInput + 'T00:00:00')
+    const target = new Date(dateInput)
 
     if (cadenceStats && target <= cadenceStats.latestChapterDate) {
       const chaptersBeforeDate = sortedReleases.filter(
@@ -279,7 +263,7 @@ function ChapterReleasePredictorPage() {
       }
   const specialDateRows: SpecialDateRow[] = specialDateDefs
     .map((d) => {
-      const target = new Date(d.date + 'T00:00:00')
+      const target = new Date(d.date)
       if (cadenceStats && target <= cadenceStats.latestChapterDate) {
         const chaptersBeforeDate = sortedReleases.filter(
           (r) => new Date(r.date!) <= target
@@ -311,7 +295,7 @@ function ChapterReleasePredictorPage() {
     )
   }
 
-  if (error || !cadenceStats) {
+  if (!cadenceStats) {
     return (
       <main className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -388,7 +372,7 @@ function ChapterReleasePredictorPage() {
           <StatCard
             label="Latest Chapter"
             value={`Ch. ${cadenceStats.latestChapterNumber}`}
-            subtitle={formatDate(cadenceStats.latestChapterDate)}
+            subtitle={formatReleaseDate(cadenceStats.latestChapterDate)}
             icon={
               <svg
                 className="w-5 h-5"
@@ -488,7 +472,7 @@ function ChapterReleasePredictorPage() {
                   <p className="text-sm text-blue-800">
                     Released on{' '}
                     <span className="font-semibold">
-                      {formatDate(new Date(chapterResult.date))}
+                      {formatReleaseDate(new Date(chapterResult.date))}
                     </span>
                     {chapterResult.jump && (
                       <span className="text-blue-600 ml-1">
@@ -510,19 +494,19 @@ function ChapterReleasePredictorPage() {
                     <div className="text-center">
                       <p className="text-green-600 font-medium">Earliest</p>
                       <p className="text-green-800">
-                        {formatDate(chapterResult.data.earliestDate)}
+                        {formatReleaseDate(chapterResult.data.earliestDate)}
                       </p>
                     </div>
                     <div className="text-center">
                       <p className="text-amber-600 font-medium">Estimated</p>
                       <p className="font-semibold text-amber-900">
-                        {formatDate(chapterResult.data.estimatedDate)}
+                        {formatReleaseDate(chapterResult.data.estimatedDate)}
                       </p>
                     </div>
                     <div className="text-center">
                       <p className="text-red-600 font-medium">Latest</p>
                       <p className="text-red-800">
-                        {formatDate(chapterResult.data.latestDate)}
+                        {formatReleaseDate(chapterResult.data.latestDate)}
                       </p>
                     </div>
                   </div>
@@ -553,7 +537,7 @@ function ChapterReleasePredictorPage() {
               {dateResult?.type === 'actual' && (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                   <p className="text-sm font-medium text-blue-900 mb-1">
-                    {formatDate(dateResult.date)}
+                    {formatReleaseDate(dateResult.date)}
                     <span className="ml-2 inline-block px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700 rounded-full">
                       Already passed
                     </span>
@@ -565,7 +549,10 @@ function ChapterReleasePredictorPage() {
                     </span>
                     <span className="text-blue-600 ml-1">
                       (released{' '}
-                      {formatDate(new Date(dateResult.latestChapter.date!))})
+                      {formatReleaseDate(
+                        new Date(dateResult.latestChapter.date!)
+                      )}
+                      )
                     </span>
                   </p>
                 </div>
@@ -573,9 +560,9 @@ function ChapterReleasePredictorPage() {
               {dateResult?.type === 'prediction' && (
                 <div className="bg-white border border-amber-200 rounded-lg p-3">
                   <p className="text-sm font-medium text-gray-900 mb-2">
-                    By {formatDate(dateResult.data.date)}{' '}
+                    By {formatReleaseDate(dateResult.data.date)}{' '}
                     <span className="text-gray-500">
-                      ({dateResult.data.daysAway} days away)
+                      ({daysAway(dateResult.data.date)})
                     </span>
                   </p>
                   <div className="grid grid-cols-3 gap-2 text-xs">
@@ -647,7 +634,7 @@ function ChapterReleasePredictorPage() {
                           </td>
                           <td className="px-4 py-2 text-gray-400">—</td>
                           <td className="px-4 py-2 font-medium text-blue-900">
-                            {formatDate(new Date(row.date))}
+                            {formatReleaseDate(new Date(row.date))}
                             {row.jump && (
                               <span className="text-xs text-gray-400 ml-1">
                                 ({row.jump})
@@ -670,13 +657,13 @@ function ChapterReleasePredictorPage() {
                             </span>
                           </td>
                           <td className="px-4 py-2 text-green-700">
-                            {formatDate(row.prediction.earliestDate)}
+                            {formatReleaseDate(row.prediction.earliestDate)}
                           </td>
                           <td className="px-4 py-2 font-medium text-amber-900">
-                            {formatDate(row.prediction.estimatedDate)}
+                            {formatReleaseDate(row.prediction.estimatedDate)}
                           </td>
                           <td className="px-4 py-2 text-red-700">
-                            {formatDate(row.prediction.latestDate)}
+                            {formatReleaseDate(row.prediction.latestDate)}
                           </td>
                         </tr>
                       )
@@ -734,7 +721,10 @@ function ChapterReleasePredictorPage() {
                             Ch. {row.latestChapter.number}
                             <span className="text-xs text-gray-400 ml-1">
                               (released{' '}
-                              {formatDate(new Date(row.latestChapter.date!))})
+                              {formatReleaseDate(
+                                new Date(row.latestChapter.date!)
+                              )}
+                              )
                             </span>
                           </td>
                           <td className="px-4 py-2 text-gray-400">—</td>
@@ -749,7 +739,7 @@ function ChapterReleasePredictorPage() {
                           </td>
                           <td className="px-4 py-2">
                             <span className="inline-block px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded-full">
-                              {row.prediction.daysAway}d away
+                              {daysAway(row.prediction.date)}
                             </span>
                           </td>
                           <td className="px-4 py-2 text-green-700">
@@ -772,7 +762,7 @@ function ChapterReleasePredictorPage() {
 
           <p className="text-xs text-gray-400 mt-4 text-center">
             Based on Ch. {cadenceStats.latestChapterNumber} released{' '}
-            {formatDate(cadenceStats.latestChapterDate)}. Predictions use
+            {formatReleaseDate(cadenceStats.latestChapterDate)}. Predictions use
             10th–90th percentile of recent chapter gaps.
           </p>
         </div>

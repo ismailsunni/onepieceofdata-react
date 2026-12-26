@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Network, DataSet } from 'vis-network/standalone'
 import { fetchStoryGraph } from '../../services/storyGraphService'
@@ -140,10 +140,14 @@ export function StoryGraphView() {
   const containerRef = useRef<HTMLDivElement>(null)
   const networkRef = useRef<Network | null>(null)
 
-  // Allow deep-linking from elsewhere via /analytics/story-graph?focus=Name.
+  // Allow deep-linking from elsewhere via /analytics/story-graph#focus=Name
+  // (a hash, so crawlers don't see one URL per character) or the older ?focus=.
   // Default is no focus — the saga/arc filter is the primary scoping tool.
-  const [searchParams] = useSearchParams()
-  const initialFocus = searchParams.get('focus') ?? ''
+  const { hash, search: query } = useLocation()
+  const initialFocus =
+    new URLSearchParams(hash.slice(1)).get('focus') ??
+    new URLSearchParams(query).get('focus') ??
+    ''
   const [focusName, setFocusName] = useState(initialFocus)
   const [hops, setHops] = useState(2)
   const [minConf, setMinConf] = useState(0.7)

@@ -16,5 +16,6 @@ export interface PageSeo {
   image: string // site-relative path of the OG card
   facts: [string, string][]
   sections: { title: string; links: SeoLink[]; collapsed?: boolean }[]
+  noindex?: boolean // also left out of the sitemap
   breadcrumbs: { name: string; path: string }[]
 }

@@ -9,56 +9,40 @@ import { Chapter } from '../types/chapter'
 async function fetchChapterByNumber(
   chapterNumber: number
 ): Promise<Chapter | null> {
-  try {
-    if (!supabase) {
-      logger.error('Supabase client is not initialized')
-      return null
-    }
-
-    const { data, error } = await supabase
-      .from('chapter')
-      .select('*')
-      .eq('number', chapterNumber)
-      .single()
-
-    if (error) {
-      logger.error('Error fetching chapter:', error)
-      return null
-    }
-
-    return data
-  } catch (error) {
-    logger.error('Error in fetchChapterByNumber:', error)
+  if (!supabase) {
+    logger.error('Supabase client is not initialized')
     return null
   }
+
+  const { data, error } = await supabase
+    .from('chapter')
+    .select('*')
+    .eq('number', chapterNumber)
+    .maybeSingle()
+
+  if (error) throw error
+
+  return data
 }
 
 // Service function to fetch characters that appear in this chapter
 async function fetchCharactersByChapter(
   chapterNumber: number
 ): Promise<Character[]> {
-  try {
-    if (!supabase) {
-      logger.error('Supabase client is not initialized')
-      return []
-    }
-
-    const { data, error } = await supabase
-      .from('character')
-      .select('*')
-      .contains('chapter_list', [chapterNumber])
-      .order('first_appearance', { ascending: true })
-
-    if (error) {
-      logger.error('Error fetching characters by chapter:', error)
-      return []
-    }
-
-    return data || []
-  } catch (error) {
-    logger.error('Error in fetchCharactersByChapter:', error)
+  if (!supabase) {
+    logger.error('Supabase client is not initialized')
     return []
   }
+
+  const { data, error } = await supabase
+    .from('character')
+    .select('*')
+    .contains('chapter_list', [chapterNumber])
+    .order('first_appearance', { ascending: true })
+
+  if (error) throw error
+
+  return data || []
 }
 
 type ArcWithSagaRange = Arc & {
@@ -69,29 +53,21 @@ type ArcWithSagaRange = Arc & {
 async function fetchArcByChapter(
   chapterNumber: number
 ): Promise<ArcWithSagaRange | null> {
-  try {
-    if (!supabase) {
-      logger.error('Supabase client is not initialized')
-      return null
-    }
-
-    const { data, error } = await supabase
-      .from('arc')
-      .select('*, saga:saga_id(title, start_chapter, end_chapter)')
-      .lte('start_chapter', chapterNumber)
-      .gte('end_chapter', chapterNumber)
-      .single()
-
-    if (error) {
-      logger.error('Error fetching arc by chapter:', error)
-      return null
-    }
-
-    return data
-  } catch (error) {
-    logger.error('Error in fetchArcByChapter:', error)
+  if (!supabase) {
+    logger.error('Supabase client is not initialized')
     return null
   }
+
+  const { data, error } = await supabase
+    .from('arc')
+    .select('*, saga:saga_id(title, start_chapter, end_chapter)')
+    .lte('start_chapter', chapterNumber)
+    .gte('end_chapter', chapterNumber)
+    .maybeSingle()
+
+  if (error) throw error
+
+  return data
 }
 
 // Shared by ChapterDetailPage and the build-time prefetch
@@ -99,13 +75,16 @@ export const chapterQueries = (n: number) => ({
   chapter: queryOptions({
     queryKey: ['chapter', n],
     queryFn: () => fetchChapterByNumber(n),
+    staleTime: Infinity,
   }),
   characters: queryOptions({
     queryKey: ['chapter-characters', n],
     queryFn: () => fetchCharactersByChapter(n),
+    staleTime: Infinity,
   }),
   arc: queryOptions({
     queryKey: ['chapter-arc', n],
     queryFn: () => fetchArcByChapter(n),
+    staleTime: Infinity,
   }),
 })

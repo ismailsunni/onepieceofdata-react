@@ -58,6 +58,7 @@ export function seoMeta(seo: PageSeo): MetaDescriptor[] {
     { title },
     { name: 'description', content: seo.description },
     { tagName: 'link', rel: 'canonical', href: url },
+    ...(seo.noindex ? [{ name: 'robots', content: 'noindex, follow' }] : []),
     { property: 'og:type', content: 'website' },
     { property: 'og:site_name', content: SITE_NAME },
     { property: 'og:title', content: title },

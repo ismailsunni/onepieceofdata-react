@@ -19,18 +19,22 @@ const lastmod = JSON.parse(
 ).fetchedAt.slice(0, 10)
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-const urls = [...pages.keys()].map(
-  (p) => `  <url><loc>${esc(site + p)}</loc><lastmod>${lastmod}</lastmod></url>`
+const indexed = [...pages.values()].filter((p) => !p.noindex)
+const urls = indexed.map(
+  ({ path: p }) =>
+    `  <url><loc>${esc(site + p)}</loc><lastmod>${lastmod}</lastmod></url>`
 )
 writeFileSync(
   `${OUT}/sitemap.xml`,
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n<!-- pages: ${pages.size} -->\n`
 )
 writeFileSync(
   `${OUT}/robots.txt`,
   `User-agent: *\nAllow: /\nDisallow: /embed/\nDisallow: /analytics/story-graph?\n\nSitemap: ${site}/sitemap.xml\n`
 )
-console.log(`Sitemap: ${urls.length} URLs (lastmod ${lastmod})`)
+console.log(
+  `Sitemap: ${urls.length} of ${pages.size} pages (lastmod ${lastmod})`
+)
 
 // Crawlers drop a trailing dot from URLs (e.g. /characters/Oars_Jr.)
 const dotted = [...pages.keys()].filter((p) => p.endsWith('.'))

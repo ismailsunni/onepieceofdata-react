@@ -48,12 +48,13 @@ export async function fetchCharacterSubgraph(
   const empty = { nodes: [], edges: [] }
   if (!supabase) return empty
   const nodeCols = 'id, type, canonical_name, source_id'
-  const { data: node } = await supabase
+  const { data: node, error: nodeError } = await supabase
     .from('graph_nodes')
     .select(nodeCols)
     .eq('type', 'character')
     .eq('source_id', characterId)
     .maybeSingle()
+  if (nodeError) throw nodeError
   if (!node) return empty
   const { data: edges, error } = await supabase
     .from('graph_edges')

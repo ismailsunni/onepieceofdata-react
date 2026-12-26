@@ -167,8 +167,7 @@ export function CharacterRelationships({
           {MIN_CONFIDENCE.toFixed(1)}).
         </p>
         <Link
-          to={`/analytics/story-graph?focus=${encodeURIComponent(characterName)}`}
-          rel="nofollow"
+          to={`/analytics/story-graph#focus=${encodeURIComponent(characterName)}`}
           className="flex-shrink-0 px-3 py-1.5 rounded-md text-sm font-medium bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 hover:bg-fuchsia-100 transition-colors whitespace-nowrap"
         >
           Open Story Graph →

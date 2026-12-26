@@ -76,7 +76,7 @@ const ANALYTICS_ITEMS: NavItem[] = [
     label: 'Release Predictor',
     exact: true,
   },
-  { to: '/analytics/chapter-releases', label: 'Release History', exact: true },
+  { to: '/analytics/chapter-releases', label: 'Release Schedule', exact: true },
 ]
 
 const getLinkClass = ({ isActive }: { isActive: boolean }) => {
