@@ -12,6 +12,11 @@ import { arcChaptersQuery, arcQuery } from '../queries/arc'
 import { bountyQueries } from '../queries/bounty'
 import { chapterQueries } from '../queries/chapter'
 import { characterQueries } from '../queries/character'
+import {
+  affiliationMembersQuery,
+  devilFruitUsersQuery,
+  occupationHoldersQuery,
+} from '../queries/members'
 import { arcsQuery, sagasQuery } from '../queries/reference'
 import { sagaArcsQuery, sagaQuery, sagaVolumesQuery } from '../queries/saga'
 import { volumeQueries } from '../queries/volume'
@@ -93,6 +98,18 @@ const ROUTES: [RegExp, (param: string, fetch: Fetch) => Promise<unknown>][] = [
         f(sagasQuery),
       ])
     },
+  ],
+  [
+    /^\/affiliations\/([^/]+)$/,
+    (group, f) => f(affiliationMembersQuery(group), true),
+  ],
+  [
+    /^\/occupations\/([^/]+)$/,
+    (role, f) => f(occupationHoldersQuery(role), true),
+  ],
+  [
+    /^\/devil-fruits\/([^/]+)$/,
+    (slug, f) => f(devilFruitUsersQuery(slug), true),
   ],
 ]
 

@@ -4,6 +4,11 @@
 // Supabase query in src/queries/.
 import { readFileSync } from 'node:fs'
 import { RELATION_MIN_CONFIDENCE } from '../queries/character'
+import {
+  affiliationMembers,
+  devilFruitUsers,
+  occupationHolders,
+} from '../queries/members'
 import type { GraphNode, StoryGraphData } from '../types/storyGraph'
 import { BUILD_DATA_PATH, type BuildData } from './buildData'
 
@@ -130,6 +135,16 @@ const RESOLVERS: Record<
       ? { startVol: Math.min(...volumes), endVol: Math.max(...volumes) }
       : { startVol: null, endVol: null }
   },
+  'affiliation-members': (t, group: string) =>
+    affiliationMembers(
+      group,
+      t.affiliations as never,
+      t.allCharacters as never
+    ),
+  'occupation-holders': (t, role: string) =>
+    occupationHolders(role, t.occupations as never, t.allCharacters as never),
+  'devil-fruit-users': (t, slug: string) =>
+    devilFruitUsers(slug, t.devilFruits as never, t.allCharacters as never),
 }
 
 /** Local answer for a query key, or undefined to fall back to Supabase */

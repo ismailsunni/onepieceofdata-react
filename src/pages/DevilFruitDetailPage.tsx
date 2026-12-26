@@ -1,38 +1,19 @@
-import { useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchAllDevilFruits } from '../services/devilFruitService'
-import { fetchCharacters } from '../services/characterService'
-import { devilFruitSlug } from '../data/buildData'
+import ErrorState from '../components/common/ErrorState'
+import { devilFruitUsersQuery } from '../queries/members'
 
 function DevilFruitDetailPage() {
   const { slug } = useParams<{ slug: string }>()
 
-  const { data: fruits = [], isLoading: loadingFruits } = useQuery({
-    queryKey: ['all-devil-fruits'],
-    queryFn: fetchAllDevilFruits,
-    staleTime: 10 * 60 * 1000,
-  })
-  const { data: characters = [], isLoading: loadingChars } = useQuery({
-    queryKey: ['characters'],
-    queryFn: fetchCharacters,
-  })
+  const {
+    data: users = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery(devilFruitUsersQuery(slug ?? ''))
 
-  const rows = useMemo(
-    () => fruits.filter((f) => devilFruitSlug(f.fruit_name) === slug),
-    [fruits, slug]
-  )
-  const users = useMemo(() => {
-    const byId = new Map(characters.map((c) => [c.id, c]))
-    return rows.map((r) => ({
-      id: r.character_id,
-      name: byId.get(r.character_id)?.name ?? r.character_id,
-      model: r.fruit_model,
-    }))
-  }, [rows, characters])
-
-  const fruit = rows[0]
-  const isLoading = loadingFruits || loadingChars
+  const fruit = users[0]
   const facts = fruit
     ? [
         ['Type', fruit.fruit_type],
@@ -67,6 +48,8 @@ function DevilFruitDetailPage() {
           <div className="flex justify-center items-center py-20">
             <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
           </div>
+        ) : !fruit && isError ? (
+          <ErrorState onRetry={() => refetch()} />
         ) : !fruit ? (
           <div className="bg-white border border-gray-200 rounded-xl p-12 text-center text-gray-500">
             Devil fruit not found.{' '}
@@ -104,8 +87,8 @@ function DevilFruitDetailPage() {
                     >
                       {u.name}
                     </Link>
-                    {u.model && (
-                      <span className="text-gray-500"> ({u.model})</span>
+                    {u.fruit_model && (
+                      <span className="text-gray-500"> ({u.fruit_model})</span>
                     )}
                   </li>
                 ))}

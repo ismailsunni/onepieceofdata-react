@@ -1,5 +1,6 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import ErrorState from '../components/common/ErrorState'
 import { chapterQueries } from '../queries/chapter'
 import { arcsQuery } from '../queries/reference'
 import { useState } from 'react'
@@ -113,7 +114,12 @@ function ChapterDetailPage() {
   const [hideStrawHats, setHideStrawHats] = useState(false)
 
   const q = chapterQueries(chapterNumber ?? 0)
-  const { data: chapter, isLoading: chapterLoading } = useQuery({
+  const {
+    data: chapter,
+    isLoading: chapterLoading,
+    isError,
+    refetch,
+  } = useQuery({
     ...q.chapter,
     enabled: !!chapterNumber,
   })
@@ -155,6 +161,14 @@ function ChapterDetailPage() {
             <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
           </div>
         </div>
+      </main>
+    )
+  }
+
+  if (!chapter && isError) {
+    return (
+      <main className="min-h-screen bg-gray-50">
+        <ErrorState onRetry={() => refetch()} />
       </main>
     )
   }

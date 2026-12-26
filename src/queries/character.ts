@@ -5,7 +5,6 @@ import { fetchDevilFruitsByCharacter } from '../services/devilFruitService'
 import { fetchOccupationsByCharacter } from '../services/occupationService'
 import { fetchCharacterSubgraph } from '../services/storyGraphService'
 import { Character } from '../types/character'
-import { logger } from '../utils/logger'
 
 async function fetchCharacterById(id: string): Promise<Character | null> {
   if (!supabase) return null
@@ -13,8 +12,8 @@ async function fetchCharacterById(id: string): Promise<Character | null> {
     .from('character')
     .select('*')
     .eq('id', id)
-    .single()
-  if (error) logger.error('Error fetching character:', error)
+    .maybeSingle()
+  if (error) throw error
   return data
 }
 
@@ -26,23 +25,26 @@ export const characterQueries = (id: string) => ({
   character: queryOptions({
     queryKey: ['character', id],
     queryFn: () => fetchCharacterById(id),
+    staleTime: Infinity,
   }),
   occupations: queryOptions({
     queryKey: ['character-occupations', id],
     queryFn: () => fetchOccupationsByCharacter(id),
-    staleTime: 10 * 60 * 1000,
+    staleTime: Infinity,
   }),
   affiliations: queryOptions({
     queryKey: ['character-affiliations', id],
     queryFn: () => fetchAffiliationsByCharacter(id),
+    staleTime: Infinity,
   }),
   devilFruits: queryOptions({
     queryKey: ['character-devil-fruits', id],
     queryFn: () => fetchDevilFruitsByCharacter(id),
+    staleTime: Infinity,
   }),
   relations: queryOptions({
     queryKey: ['character-relations', id],
     queryFn: () => fetchCharacterSubgraph(id, RELATION_MIN_CONFIDENCE),
-    staleTime: 10 * 60 * 1000,
+    staleTime: Infinity,
   }),
 })

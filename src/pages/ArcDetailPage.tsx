@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { STRAW_HAT_IDS } from '../constants/characters'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import ErrorState from '../components/common/ErrorState'
 import {
   arcChaptersQuery,
   arcQuery,
@@ -112,7 +113,12 @@ function ArcDetailPage() {
   const [copyLinkFeedback, setCopyLinkFeedback] = useState(false)
   const [hideStrawHats, setHideStrawHats] = useState(false)
 
-  const { data: arc, isLoading: arcLoading } = useQuery({
+  const {
+    data: arc,
+    isLoading: arcLoading,
+    isError,
+    refetch,
+  } = useQuery({
     ...arcQuery(id ?? ''),
     enabled: !!id,
   })
@@ -171,6 +177,14 @@ function ArcDetailPage() {
             <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
           </div>
         </div>
+      </main>
+    )
+  }
+
+  if (!arc && isError) {
+    return (
+      <main className="min-h-screen bg-gray-50">
+        <ErrorState onRetry={() => refetch()} />
       </main>
     )
   }

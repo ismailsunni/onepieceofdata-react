@@ -196,6 +196,45 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
   }
   const arcOfChapter = (n: number) =>
     data.arcs.find((a) => a.start_chapter <= n && n <= a.end_chapter)
+  const chapterByNumber = new Map(data.chapters.map((c) => [c.number, c]))
+  const chapterLink = (n: number, note?: string): SeoLink | null => {
+    const ch = chapterByNumber.get(n)
+    return ch
+      ? {
+          name: `Chapter ${n}${ch.title ? `: ${ch.title}` : ''}`,
+          to: `/chapters/${n}`,
+          note,
+        }
+      : null
+  }
+  const isLink = (l: SeoLink | null): l is SeoLink => !!l
+  // Characters sharing the most chapters with `c`
+  const coStars = (c: BuildCharacter) => {
+    const shared = new Map<BuildCharacter, number>()
+    for (const n of c.chapter_list ?? [])
+      for (const o of charsByChapter.get(n) ?? [])
+        if (o.id !== c.id) shared.set(o, (shared.get(o) ?? 0) + 1)
+    return [...shared]
+      .sort((a, b) => b[1] - a[1] || byAppearances(a[0], b[0]))
+      .slice(0, 8)
+      .map(([o, n]) => charLink(o, plural(n, 'shared chapter')))
+  }
+  const topMember = (rows: { character_id: string }[]) =>
+    rows
+      .map((r) => charById.get(r.character_id))
+      .filter((c): c is BuildCharacter => !!c?.appearance_count)
+      .sort(byAppearances)[0]
+  const topMemberFact = (rows: { character_id: string }[]) => {
+    const c = topMember(rows)
+    return c
+      ? [
+          [
+            'Most appearances',
+            `${c.name} (${plural(c.appearance_count!, 'chapter')})`,
+          ] as [string, string],
+        ]
+      : []
+  }
   const arcLink = (id: string): SeoLink | null => {
     const a = arcById.get(id)
     return a ? { name: `${a.title} Arc`, to: `/arcs/${enc(a.arc_id)}` } : null
@@ -322,8 +361,23 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
         {
           title: 'Arcs',
           links: (c.arc_list ?? [])
-            .map(arcLink)
-            .filter((l): l is SeoLink => !!l),
+            .map((id) => {
+              const arc = arcById.get(id)
+              const link = arcLink(id)
+              if (!arc || !link) return null
+              const n = (c.chapter_list ?? []).filter(
+                (ch) => arc.start_chapter <= ch && ch <= arc.end_chapter
+              ).length
+              return n ? { ...link, note: plural(n, 'chapter') } : link
+            })
+            .filter(isLink),
+        },
+        { title: 'Often appears with', links: coStars(c) },
+        {
+          title: 'First and last chapter',
+          links: [...new Set([c.first_appearance, c.last_appearance])]
+            .map((n) => (n ? chapterLink(n) : null))
+            .filter(isLink),
         },
       ],
     })
@@ -428,7 +482,11 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
     const facts: [string, string][] = [['Characters', fmt(cast.length)]]
     if (ch.date) facts.push(['Released', ch.date])
     if (ch.volume) facts.push(['Volume', String(ch.volume)])
-    if (arc) facts.push(['Arc', arc.title])
+    if (arc)
+      facts.push([
+        'Arc',
+        `${arc.title} (chapter ${ch.number - arc.start_chapter + 1} of ${arc.end_chapter - arc.start_chapter + 1})`,
+      ])
     add({
       path,
       kind: 'Chapter',
@@ -456,6 +514,19 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
               ? [{ name: `Volume ${ch.volume}`, to: `/volumes/${ch.volume}` }]
               : []),
           ],
+        },
+        {
+          title: 'Previous and next',
+          links: [
+            chapterLink(ch.number - 1, 'previous'),
+            chapterLink(ch.number + 1, 'next'),
+          ].filter(isLink),
+        },
+        {
+          title: 'First appearances',
+          links: cast
+            .filter((c) => c.first_appearance === ch.number)
+            .map((c) => charLink(c)),
         },
         { title: 'Characters', links: cast.map((c) => charLink(c)) },
       ],
@@ -521,6 +592,7 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
       facts: [
         ['Members', fmt(rows.length)],
         ['Current members', fmt(current)],
+        ...topMemberFact(rows),
       ],
       sections: [{ title: 'Members', links }],
     })
@@ -544,7 +616,7 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
               .join(', ')}.`
           : '.'),
       image: ogImage('occupation', path),
-      facts: [['Characters', fmt(rows.length)]],
+      facts: [['Characters', fmt(rows.length)], ...topMemberFact(rows)],
       sections: [{ title: 'Characters', links }],
     })
   }

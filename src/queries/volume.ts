@@ -9,107 +9,75 @@ import { Volume } from '../types/volume'
 async function fetchVolumeByNumber(
   volumeNumber: number
 ): Promise<Volume | null> {
-  try {
-    if (!supabase) {
-      logger.error('Supabase client is not initialized')
-      return null
-    }
-
-    const { data, error } = await supabase
-      .from('volume')
-      .select('*')
-      .eq('number', volumeNumber)
-      .single()
-
-    if (error) {
-      logger.error('Error fetching volume:', error)
-      return null
-    }
-
-    return data
-  } catch (error) {
-    logger.error('Error in fetchVolumeByNumber:', error)
+  if (!supabase) {
+    logger.error('Supabase client is not initialized')
     return null
   }
+
+  const { data, error } = await supabase
+    .from('volume')
+    .select('*')
+    .eq('number', volumeNumber)
+    .maybeSingle()
+
+  if (error) throw error
+
+  return data
 }
 
 async function fetchChaptersByVolume(volumeNumber: number): Promise<Chapter[]> {
-  try {
-    if (!supabase) {
-      logger.error('Supabase client is not initialized')
-      return []
-    }
-
-    const { data, error } = await supabase
-      .from('chapter')
-      .select('*')
-      .eq('volume', volumeNumber)
-      .order('number', { ascending: true })
-
-    if (error) {
-      logger.error('Error fetching chapters by volume:', error)
-      return []
-    }
-
-    return data || []
-  } catch (error) {
-    logger.error('Error in fetchChaptersByVolume:', error)
+  if (!supabase) {
+    logger.error('Supabase client is not initialized')
     return []
   }
+
+  const { data, error } = await supabase
+    .from('chapter')
+    .select('*')
+    .eq('volume', volumeNumber)
+    .order('number', { ascending: true })
+
+  if (error) throw error
+
+  return data || []
 }
 
 export async function fetchCharactersByVolume(
   volumeNumber: number
 ): Promise<Character[]> {
-  try {
-    if (!supabase) {
-      logger.error('Supabase client is not initialized')
-      return []
-    }
-
-    const { data, error } = await supabase
-      .from('character')
-      .select('*')
-      .contains('volume_list', [volumeNumber])
-      .order('first_appearance', { ascending: true })
-
-    if (error) {
-      logger.error('Error fetching characters by volume:', error)
-      return []
-    }
-
-    return data || []
-  } catch (error) {
-    logger.error('Error in fetchCharactersByVolume:', error)
+  if (!supabase) {
+    logger.error('Supabase client is not initialized')
     return []
   }
+
+  const { data, error } = await supabase
+    .from('character')
+    .select('*')
+    .contains('volume_list', [volumeNumber])
+    .order('first_appearance', { ascending: true })
+
+  if (error) throw error
+
+  return data || []
 }
 
 async function fetchCharactersByCoverVolume(
   volumeNumber: number
 ): Promise<Character[]> {
-  try {
-    if (!supabase) {
-      logger.error('Supabase client is not initialized')
-      return []
-    }
-
-    const { data, error } = await supabase
-      .from('character')
-      .select('*')
-      .contains('cover_volume_list', [volumeNumber])
-      .order('name', { ascending: true })
-
-    if (error) {
-      logger.error('Error fetching characters by cover volume:', error)
-      return []
-    }
-
-    return data || []
-  } catch (error) {
-    logger.error('Error in fetchCharactersByCoverVolume:', error)
+  if (!supabase) {
+    logger.error('Supabase client is not initialized')
     return []
   }
+
+  const { data, error } = await supabase
+    .from('character')
+    .select('*')
+    .contains('cover_volume_list', [volumeNumber])
+    .order('name', { ascending: true })
+
+  if (error) throw error
+
+  return data || []
 }
 
 // Shared by VolumeDetailPage and the build-time prefetch
@@ -117,13 +85,16 @@ export const volumeQueries = (n: number) => ({
   volume: queryOptions({
     queryKey: ['volume', n],
     queryFn: () => fetchVolumeByNumber(n),
+    staleTime: Infinity,
   }),
   chapters: queryOptions({
     queryKey: ['volume-chapters', n],
     queryFn: () => fetchChaptersByVolume(n),
+    staleTime: Infinity,
   }),
   coverCharacters: queryOptions({
     queryKey: ['volume-cover-characters', n],
     queryFn: () => fetchCharactersByCoverVolume(n),
+    staleTime: Infinity,
   }),
 })

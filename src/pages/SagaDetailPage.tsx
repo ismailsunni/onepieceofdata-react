@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { STRAW_HAT_IDS } from '../constants/characters'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import ErrorState from '../components/common/ErrorState'
 import {
   fetchCharactersBySaga,
   sagaArcsQuery,
@@ -98,7 +99,12 @@ function SagaDetailPage() {
   const [copyLinkFeedback, setCopyLinkFeedback] = useState(false)
   const [hideStrawHats, setHideStrawHats] = useState(false)
 
-  const { data: saga, isLoading: sagaLoading } = useQuery({
+  const {
+    data: saga,
+    isLoading: sagaLoading,
+    isError,
+    refetch,
+  } = useQuery({
     ...sagaQuery(id ?? ''),
     enabled: !!id,
   })
@@ -159,6 +165,14 @@ function SagaDetailPage() {
             <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
           </div>
         </div>
+      </main>
+    )
+  }
+
+  if (!saga && isError) {
+    return (
+      <main className="min-h-screen bg-gray-50">
+        <ErrorState onRetry={() => refetch()} />
       </main>
     )
   }

@@ -55,19 +55,23 @@ describe('fetchAffiliationsByCharacter', () => {
     expect(await fetchAffiliationsByCharacter('unknown')).toEqual([])
   })
 
-  it('returns empty array on Supabase error', async () => {
+  it('rejects on Supabase error', async () => {
     mockChain(null, { message: 'DB error' })
-    expect(await fetchAffiliationsByCharacter('luffy')).toEqual([])
+    await expect(fetchAffiliationsByCharacter('luffy')).rejects.toMatchObject({
+      message: 'DB error',
+    })
   })
 
-  it('returns empty array when query throws', async () => {
+  it('rejects when query throws', async () => {
     const chain = {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockRejectedValue(new Error('Network error')),
     }
     vi.mocked(supabase!.from).mockReturnValue(chain as never)
-    expect(await fetchAffiliationsByCharacter('luffy')).toEqual([])
+    await expect(fetchAffiliationsByCharacter('luffy')).rejects.toMatchObject({
+      message: 'Network error',
+    })
   })
 })
 
@@ -108,18 +112,22 @@ describe('fetchAllAffiliations', () => {
     expect(await fetchAllAffiliations()).toEqual([])
   })
 
-  it('returns empty array on Supabase error', async () => {
+  it('rejects on Supabase error', async () => {
     mockChain(null, { message: 'DB error' })
-    expect(await fetchAllAffiliations()).toEqual([])
+    await expect(fetchAllAffiliations()).rejects.toMatchObject({
+      message: 'DB error',
+    })
   })
 
-  it('returns empty array when query throws', async () => {
+  it('rejects when query throws', async () => {
     const chain = {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockRejectedValue(new Error('Network error')),
     }
     vi.mocked(supabase!.from).mockReturnValue(chain as never)
-    expect(await fetchAllAffiliations()).toEqual([])
+    await expect(fetchAllAffiliations()).rejects.toMatchObject({
+      message: 'Network error',
+    })
   })
 })

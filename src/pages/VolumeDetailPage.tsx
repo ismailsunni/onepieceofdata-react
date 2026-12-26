@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { STRAW_HAT_IDS } from '../constants/characters'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import ErrorState from '../components/common/ErrorState'
 import { fetchCharactersByVolume, volumeQueries } from '../queries/volume'
 import { arcsQuery, sagasQuery } from '../queries/reference'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -97,7 +98,12 @@ function VolumeDetailPage() {
   const [hideStrawHats, setHideStrawHats] = useState(false)
 
   const q = volumeQueries(volumeNumber ?? 0)
-  const { data: volume, isLoading: volumeLoading } = useQuery({
+  const {
+    data: volume,
+    isLoading: volumeLoading,
+    isError,
+    refetch,
+  } = useQuery({
     ...q.volume,
     enabled: !!volumeNumber,
   })
@@ -190,6 +196,14 @@ function VolumeDetailPage() {
             <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
           </div>
         </div>
+      </main>
+    )
+  }
+
+  if (!volume && isError) {
+    return (
+      <main className="min-h-screen bg-gray-50">
+        <ErrorState onRetry={() => refetch()} />
       </main>
     )
   }

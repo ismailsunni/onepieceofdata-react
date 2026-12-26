@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchAllOccupations } from '../services/occupationService'
-import { fetchCharacters } from '../services/characterService'
+import ErrorState from '../components/common/ErrorState'
+import {
+  occupationHoldersQuery,
+  type OccupationHolder,
+} from '../queries/members'
 import SortableTable, { Column } from '../components/common/SortableTable'
-import { Character } from '../types/character'
 
 const formatBounty = (bounty: number | null) => {
   if (!bounty) return null
@@ -32,60 +34,26 @@ function getStatusBadge(status: string) {
   return styles[status] || 'bg-gray-100 text-gray-600'
 }
 
-interface HolderRow {
-  id: string
-  name: string
-  status: string
-  roleStatus: string
-  bounty: number | null
-  appearances: number | null
-}
-
 function OccupationDetailPage() {
   const { role } = useParams<{ role: string }>()
   const decodedRole = role ? decodeURIComponent(role) : ''
 
-  const { data: allOccupations = [], isLoading: loadingOcc } = useQuery({
-    queryKey: ['all-occupations'],
-    queryFn: fetchAllOccupations,
-    staleTime: 10 * 60 * 1000,
-  })
-
-  const { data: characters = [], isLoading: loadingChars } = useQuery({
-    queryKey: ['characters'],
-    queryFn: fetchCharacters,
-  })
-
-  const holders = useMemo(() => {
-    const charMap = new Map<string, Character>()
-    for (const c of characters) charMap.set(c.id, c)
-
-    return allOccupations
-      .filter((o) => o.role === decodedRole)
-      .map((o): HolderRow => {
-        const char = charMap.get(o.character_id)
-        return {
-          id: o.character_id,
-          name: char?.name || o.character_id,
-          status: char?.status || 'Unknown',
-          roleStatus: o.status,
-          bounty: char?.bounty ?? null,
-          appearances: char?.appearance_count ?? null,
-        }
-      })
-  }, [allOccupations, characters, decodedRole])
+  const {
+    data: holders = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery(occupationHoldersQuery(decodedRole))
 
   const statusCounts = useMemo(() => {
     const counts = new Map<string, number>()
     for (const h of holders) {
-      counts.set(h.roleStatus, (counts.get(h.roleStatus) || 0) + 1)
+      counts.set(h.status, (counts.get(h.status) || 0) + 1)
     }
     return Array.from(counts.entries()).sort((a, b) => b[1] - a[1])
   }, [holders])
 
-  const isLoading = loadingOcc || loadingChars
-
-  const columns: Column<HolderRow>[] = [
+  const columns: Column<OccupationHolder>[] = [
     {
       key: 'name',
       label: 'Character',
@@ -100,32 +68,32 @@ function OccupationDetailPage() {
       ),
     },
     {
-      key: 'roleStatus',
+      key: 'status',
       label: 'Role Status',
-      sortValue: (row) => row.roleStatus,
+      sortValue: (row) => row.status,
       render: (row) => (
         <span
-          className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${getStatusBadge(row.roleStatus)}`}
+          className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${getStatusBadge(row.status)}`}
         >
-          {row.roleStatus}
+          {row.status}
         </span>
       ),
     },
     {
-      key: 'status',
+      key: 'characterStatus',
       label: 'Status',
-      sortValue: (row) => row.status,
+      sortValue: (row) => row.characterStatus,
       render: (row) => (
         <span
           className={`text-sm font-medium ${
-            row.status === 'Alive'
+            row.characterStatus === 'Alive'
               ? 'text-emerald-600'
-              : row.status === 'Deceased'
+              : row.characterStatus === 'Deceased'
                 ? 'text-red-600'
                 : 'text-gray-500'
           }`}
         >
-          {row.status}
+          {row.characterStatus}
         </span>
       ),
     },
@@ -179,7 +147,7 @@ function OccupationDetailPage() {
           <h1 className="text-4xl font-bold text-gray-900 mb-3">
             {decodedRole}
           </h1>
-          {!isLoading && (
+          {holders.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span className="text-gray-600">
                 {holders.length} holder{holders.length !== 1 ? 's' : ''}
@@ -201,18 +169,20 @@ function OccupationDetailPage() {
           <div className="flex justify-center items-center py-20">
             <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
           </div>
+        ) : isError && holders.length === 0 ? (
+          <ErrorState onRetry={() => refetch()} />
         ) : holders.length === 0 ? (
           <div className="bg-white border border-gray-200 rounded-xl p-12 text-center text-gray-500">
             No characters found for this occupation.
           </div>
         ) : (
           <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-            <SortableTable<HolderRow>
+            <SortableTable<OccupationHolder>
               columns={columns}
               data={holders}
               defaultSortField="name"
               defaultSortDirection="asc"
-              rowKey={(row) => `${row.id}-${row.roleStatus}`}
+              rowKey={(row) => `${row.id}-${row.status}`}
               maxHeight="700px"
             />
           </div>
