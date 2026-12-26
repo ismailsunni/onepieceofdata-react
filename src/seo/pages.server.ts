@@ -226,6 +226,9 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
       .slice(0, 8)
       .map(([o, n]) => charLink(o, plural(n, 'shared chapter')))
   }
+  // Too thin to index: the page only repeats its one member's profile
+  const singleMember = (rows: { character_id: string }[]) =>
+    new Set(rows.map((r) => r.character_id)).size < 2
   const topMember = (rows: { character_id: string }[]) =>
     rows
       .map((r) => charById.get(r.character_id))
@@ -616,6 +619,7 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
               .join(', ')}.`
           : '.'),
       image: ogImage('affiliation', path),
+      noindex: singleMember(rows),
       facts: [
         ['Members', fmt(rows.length)],
         ['Current members', fmt(current)],
@@ -643,6 +647,7 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
               .join(', ')}.`
           : '.'),
       image: ogImage('occupation', path),
+      noindex: singleMember(rows),
       facts: [['Characters', fmt(rows.length)], ...topMemberFact(rows)],
       sections: [{ title: 'Characters', links }],
     })

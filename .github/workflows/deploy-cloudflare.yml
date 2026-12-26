@@ -49,9 +49,13 @@ jobs:
       # A half-loaded database must not replace the live site
       - name: Page count guard
         run: |
-          new=$(grep -c '<loc>' build/client/sitemap.xml)
-          old=$(curl -sf "$VITE_SITE_URL/sitemap.xml" | grep -c '<loc>' || true)
-          old=${old:-0}
+          # All built pages, including noindex ones left out of the sitemap
+          count() { sed -n 's/.*<!-- pages: \([0-9]*\) -->.*/\1/p' "$1"; }
+          new=$(count build/client/sitemap.xml)
+          curl -sf "$VITE_SITE_URL/sitemap.xml" -o live.xml || : > live.xml
+          old=$(count live.xml)
+          # Sitemaps deployed before the page count was added
+          old=${old:-$(grep -c '<loc>' live.xml || true)}
           echo "PAGES=$new" >> "$GITHUB_ENV"
           echo "Pages: $new (live: $old)"
           if [ "$old" -gt 0 ] && [ $((new * 100)) -lt $((old * 95)) ]; then
