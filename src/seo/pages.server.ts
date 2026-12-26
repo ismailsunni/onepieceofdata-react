@@ -8,6 +8,13 @@ import {
   type BuildCharacter,
   type BuildData,
 } from '../data/buildData'
+import {
+  forecastReleases,
+  formatLongDate,
+  nextChapter,
+  scheduleYears,
+  toChapterReleases,
+} from '../utils/chapterReleases'
 import type { PageSeo, SeoLink } from './types'
 
 export const DEFAULT_OG_IMAGE = '/og/default.png'
@@ -289,6 +296,26 @@ export function buildPages(data: BuildData): Map<string, PageSeo> {
       breadcrumbs: path === '/' ? [] : [{ name: title, path }],
     })
   }
+
+  // Chapter release schedule: year and next chapter follow the data
+  const schedulePath = '/analytics/chapter-releases'
+  const builtOn = data.fetchedAt.slice(0, 10)
+  const forecast = forecastReleases(
+    toChapterReleases(data.chapters, data.arcs, data.sagas)
+  )
+  const next = forecast && nextChapter(forecast, builtOn)
+  const scheduleHeading = `One Piece Chapter Release Schedule ${scheduleYears(builtOn)}`
+  pages.set(schedulePath, {
+    ...pages.get(schedulePath)!,
+    heading: scheduleHeading,
+    title: `${scheduleHeading}: Next Chapter Dates & Breaks`,
+    description:
+      (next
+        ? `One Piece chapter ${next.chapterNum} is expected on ${formatLongDate(next.date)} (estimate). `
+        : '') +
+      `Upcoming chapter dates, break weeks and the release history of all ${plural(data.chapters.length, 'chapter')} by Weekly Shonen Jump issue.`,
+    breadcrumbs: [{ name: 'Release Schedule', path: schedulePath }],
+  })
 
   for (const c of data.characters) {
     const path = `/characters/${enc(c.id)}`

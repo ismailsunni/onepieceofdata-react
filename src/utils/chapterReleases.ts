@@ -246,3 +246,36 @@ export function forecastReleases(
     breakRate: issueGaps.filter((g) => g > 1).length / issueGaps.length,
   }
 }
+
+/** First forecast chapter that is not in the past */
+export const nextChapter = (
+  { schedule }: ReleaseForecast,
+  today: string | null
+) => schedule.find((e) => e.type === 'chapter' && (!today || e.date >= today))
+
+/** Is there a chapter in the week of `today` (default: until the next one)? */
+export function weekStatus(
+  forecast: ReleaseForecast,
+  today: string | null
+): string {
+  const { latest, schedule } = forecast
+  const next = nextChapter(forecast, today)
+  if (!today) {
+    if (!next) return ''
+    const day = addDays(nearestMonday(latest.date), 7)
+    return day < next.date
+      ? `no chapter expected between ${formatLongDate(latest.date)} and ${formatLongDate(next.date)}.`
+      : `no break expected before chapter ${next.chapterNum}.`
+  }
+
+  const monday = addDays(today, -((new Date(today).getUTCDay() + 6) % 7))
+  const inWeek = (date: string) => date >= monday && date < addDays(monday, 7)
+  if (inWeek(nearestMonday(latest.date)))
+    return `chapter ${latest.number} is out, no break.`
+  const entry = schedule.find((e) => inWeek(e.date))
+  if (entry?.type === 'chapter')
+    return `chapter ${entry.chapterNum} expected, no break (estimate).`
+  if (entry || (next && monday > latest.date))
+    return 'break, no new chapter expected (estimate).'
+  return 'no estimate available yet.'
+}

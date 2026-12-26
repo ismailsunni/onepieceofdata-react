@@ -395,7 +395,7 @@ function AnalyticsPage() {
       iconColor: 'text-amber-600',
     },
     {
-      title: 'Release History by Jump Issue',
+      title: 'Chapter Release Schedule',
       description:
         'Chapter release schedule by year and Weekly Shonen Jump issue with break analysis',
       path: '/analytics/chapter-releases',

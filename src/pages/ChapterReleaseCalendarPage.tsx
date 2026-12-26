@@ -9,7 +9,9 @@ import {
   type ForecastEntry,
 } from '../utils/chapterReleases'
 import { fetchCharacters } from '../services/characterService'
-import { Link } from 'react-router-dom'
+import { Link, useRouteLoaderData } from 'react-router'
+import type { PageSeo } from '../seo/types'
+import { ReleaseSummary } from '../components/analytics/ReleaseSummary'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StatCard, FilterButton } from '../components/analytics'
 import { ChartCard } from '../components/common/ChartCard'
@@ -166,6 +168,10 @@ function computeAppearanceStreaks(appearChapters: number[]): {
 }
 
 function ChapterReleaseCalendarPage() {
+  // Prerendered heading: its year must not depend on the visitor's clock
+  const seo = useRouteLoaderData<{ seo: PageSeo | null }>(
+    'layouts/AppLayout'
+  )?.seo
   const [theme, setTheme] = useState<VisualizationTheme>('jump')
   const [isCompact, setIsCompact] = useState(false)
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(
@@ -595,9 +601,7 @@ function ChapterReleaseCalendarPage() {
               d="M9 5l7 7-7 7"
             />
           </svg>
-          <span className="text-gray-900 font-medium">
-            Release History by Jump Issue
-          </span>
+          <span className="text-gray-900 font-medium">Release Schedule</span>
         </nav>
         {/* Hero Section */}
         <div className="mb-6">
@@ -620,13 +624,15 @@ function ChapterReleaseCalendarPage() {
               </div>
               <div>
                 <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900">
-                  Release History by Jump Issue
+                  {seo?.heading ?? 'One Piece Chapter Release Schedule'}
                 </h1>
                 <p className="text-gray-600 text-lg mt-2">
-                  Chapter release schedule by year and Weekly Shonen Jump issue
+                  Upcoming chapter dates, breaks and release history by Weekly
+                  Shonen Jump issue
                 </p>
               </div>
             </div>
+            {forecast && <ReleaseSummary forecast={forecast} />}
           </div>
         </div>
 
